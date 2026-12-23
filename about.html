@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How the fossil record was made</title>
+    <meta name="description" content="A deterministic world, saved so exactly that extinct animals can be woken in it." />
+    <link rel="icon" href="./icon.svg" />
+  </head>
+  <body class="read">
+    <main>
+      <a class="home-link" href="./">Back to the cliff</a>
+      <h1>How it was made</h1>
+      <p class="lead">Nobody drew these animals or wrote their history. A simulated planet ran for <b data-fill="years" id="years"></b> of its own years, and the cliff is what it left behind.</p>
+
+      <h2>The world</h2>
+      <p>Each animal has eight genes and a brain of 146 weights that turns fifteen senses into two decisions: which way to turn and how hard to run. They graze, hunt, mate and die. Children get a blend of both parents’ genes and brains, with small errors. Nothing rewards an animal for anything except living long enough to breed.</p>
+      <p>Slow warm and cold ages come and go, and now and then an impact dims the sun for a few minutes.</p>
+
+      <h2>What counts as a species</h2>
+      <p>When a population falls into two groups whose genes and brains differ more than mating allows, the smaller group becomes a new species. The simulation makes that call every five seconds. The museum shows every species that reached 40 animals, and any ancestor needed to connect them.</p>
+      <p id="hunters" data-fill></p>
+
+      <h2>How a fossil can walk</h2>
+      <p>The planet is deterministic: the same start gives the same history, down to the last bit. At <b id="worlds" data-fill></b> moments the whole world was saved, each animal, plant and drop of soil water, along with the state of the random number generator. Waking one carries on the original run exactly. A test wakes saved worlds, runs them 500 steps, and checks that a fingerprint of every animal’s position, energy and genes matches the first run.</p>
+      <p>So an extinct animal here is not a reconstruction. It is that animal, in its own place, with its own neighbours, on the day the world was saved.</p>
+
+      <h2>Would they survive today?</h2>
+      <p id="method" data-fill></p>
+      <figure><svg id="plot" role="img"></svg><figcaption id="caption" data-fill></figcaption></figure>
+      <p id="finding" data-fill></p>
+      <p id="island" data-fill></p>
+
+      <h2>The fear that faded</h2>
+      <p id="fear" data-fill></p>
+      <figure><svg id="flinch" role="img"></svg><figcaption>Above, the average swerve away from a hunter, for animals that mostly graze. Below, how many animals could hunt.</figcaption></figure>
+      <p id="graft" data-fill></p>
+
+      <h2>What this does not show</h2>
+      <ul>
+        <li>One planet, one history. Another seed gives another cliff, and none of this is a law of evolution.</li>
+        <li>Species are drawn by a distance threshold. Move the threshold and the family tree changes.</li>
+        <li>Visitors arrive as 60 grown animals in small groups on ground that suits them. That is a kinder start than most invaders get.</li>
+        <li>Species are cousins, not independent samples, so the odds quoted above are rough.</li>
+        <li>Fear faded once and came back once. That fits lost and renewed selection, but one round trip cannot prove it.</li>
+        <li>Names are made up from descent and from what changed. The Latin is decorative.</li>
+      </ul>
+    </main>
+    <script type="module" src="/src/about.ts"></script>
+  </body>
+</html>

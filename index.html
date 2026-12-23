@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#a9cdd0" />
+    <title>Fossil record</title>
+    <meta name="description" content="A cliff made of one simulated world’s whole history. Pick a fossil and it stands up and walks." />
+    <meta property="og:title" content="Fossil record" />
+    <meta property="og:description" content="A cliff made of one simulated world’s whole history. Pick a fossil and it stands up and walks." />
+    <meta property="og:image" content="./og.png" />
+    <link rel="icon" href="./icon.svg" />
+  </head>
+  <body>
+    <canvas id="live" aria-label="The living world. Drag to look around, scroll to zoom, tap another animal to follow it."></canvas>
+    <canvas id="cliff" aria-hidden="true"></canvas>
+    <canvas id="over" aria-hidden="true"></canvas>
+    <main id="ui"></main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

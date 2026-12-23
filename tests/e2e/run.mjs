@@ -1,0 +1,91 @@
+// Drives the real museum in a real browser. Needs `npm run dev` (or set URL=). Pass words to run only matching tests.
+import { homedir } from 'node:os'
+import { chromium } from 'playwright'
+const URL_ = process.env.URL ?? 'http://localhost:5185/'
+const local = `${homedir()}/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell`
+const only = process.argv.slice(2).join(' ')
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? local, args: ['--use-angle=metal', '--enable-gpu'] })
+let bad = 0
+const ok = (v, why) => { if (!v) throw new Error(why) }
+const col = await (await fetch(URL_ + 'collection/collection.json')).json()
+const dead = col.species.filter((s) => s.died >= 0 && s.world >= 0).sort((a, b) => b.peak - a.peak)[0]
+async function test(name, opts, body) {
+  if (only && !name.includes(only)) return
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...opts }), p = await ctx.newPage(), errors = []
+  p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(m.text()))
+  try { await body(p, errors); if (!opts.expectErrors) ok(!errors.length, errors.join(' | ')); console.log('ok  ', name) } catch (e) { bad++; console.log('FAIL', name, '\n    ', String(e.message).split('\n')[0]) }
+  await ctx.close()
+}
+const still = { reducedMotion: 'reduce' }
+const ready = (p) => p.waitForSelector('.home h1')
+const alive = (p) => p.waitForFunction(() => document.querySelector('#cliff').style.visibility === 'hidden', null, { timeout: 25000 })
+
+await test('the cliff lays itself down and the lever moves it', {}, async (p) => {
+  await p.goto(URL_); await ready(p)
+  const at = () => p.$eval('.lever input', (e) => +e.value)
+  await p.waitForTimeout(700); const a = await at(); await p.waitForTimeout(1200); const b = await at()
+  ok(b > a && a < col.rows, `no movement: ${a} to ${b}`)
+  await p.focus('.lever input'); await p.keyboard.press('Home'); ok((await at()) === 0, 'Home did not go to the start')
+  await p.keyboard.press('End'); ok((await at()) === col.rows, 'End did not reach the present')
+  ok(/Year \d+/.test(await p.textContent('#year')), 'no year shown')
+})
+await test('tapping a fossil opens that species', still, async (p) => {
+  await p.goto(URL_); await ready(p); await p.waitForTimeout(500)
+  const at = await p.evaluate((id) => { const m = window.museum, q = m.layout.byId.get(id); return [m.X(q.x), m.Y(q.top, q.x)] }, dead.id)
+  await p.mouse.click(...at); await p.waitForSelector('.card h2')
+  ok((await p.textContent('.card h2')) === dead.name, await p.textContent('.card h2'))
+})
+await test('an extinct animal walks, and its brain is live', still, async (p) => {
+  await p.goto(`${URL_}#${dead.id}`); await alive(p); await p.waitForTimeout(1500)
+  const look = () => p.evaluate(() => { const m = window.museum.room, e = m.engine, s = e.creatures.slotOf(e.followId); return { kind: e.creatures.species[s], want: m.species, at: [...e.creatures.p1.slice(s * 3, s * 3 + 3)], n: e.creatures.count, brain: e.focus?.brain.length } })
+  const a = await look(); await p.waitForTimeout(2500); const b = await look()
+  ok(a.kind === dead.id, `following species ${a.kind}`); ok(a.brain === 146, `brain has ${a.brain} weights`)
+  ok(a.at.some((v, i) => Math.abs(v - b.at[i]) > 1e-5) || a.at.join() !== b.at.join(), 'it stands still'); ok(b.n > 200, `${b.n} animals`)
+})
+if (URL_.includes(':5185')) await test('a world resumed in the browser matches the dig, bit for bit', still, async (p) => {
+  await p.goto(URL_ + 'about.html')
+  const got = await p.evaluate(async (w) => {
+    const { Sim } = await import('/src/sim/sim.ts'), { fetchWorld } = await import('/src/museum/room.ts')
+    const s = Sim.load(await fetchWorld(w.file)); for (let i = 0; i < 500; i++) s.step(); return s.print()
+  }, col.worlds[4])
+  ok(got === col.worlds[4].print, `${got}, not ${col.worlds[4].print}`)
+})
+await test('releasing 60 into the present counts them', still, async (p) => {
+  await p.goto(`${URL_}#${dead.id}`); await alive(p)
+  await p.click('.visit .chip'); await p.waitForFunction(() => +document.querySelector('.num')?.textContent.replace(',', '') > 5 && document.querySelector('.tally') && !document.querySelector('.busy'), null, { timeout: 25000 })
+  const n = await p.$eval('.num', (e) => +e.textContent.replace(',', '')); ok(n > 20 && n < 140, `${n} right after release`)
+  ok((await p.evaluate(() => window.museum.room.species)) !== dead.id, 'visitors were not given their own species')
+  await p.click('.visit .chip'); await p.waitForSelector('.visit .strong')
+})
+await test('back, forward, Escape and the arrow keys', still, async (p) => {
+  await p.goto(URL_); await ready(p); await p.evaluate((id) => (location.hash = `#${id}`), dead.id); await alive(p)
+  const first = await p.textContent('.card h2'); await p.keyboard.press('ArrowRight'); await p.waitForFunction((t) => document.querySelector('.card h2').textContent !== t, first)
+  await p.goBack(); await p.waitForFunction((t) => document.querySelector('.card h2').textContent === t, first)
+  await p.keyboard.press('Escape'); await p.waitForSelector('.card', { state: 'hidden' }); ok(!(await p.$eval('.home', (e) => e.inert)), 'the cliff stayed locked')
+})
+await test('the list holds every species and works from the keyboard', still, async (p) => {
+  await p.goto(URL_); await ready(p); await p.focus('[data-do=list]'); await p.keyboard.press('Enter')
+  ok((await p.$$('.list li')).length === col.species.length, 'wrong number listed')
+  await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); await p.waitForSelector('.card h2')
+})
+await test('phone: nothing spills over and a fossil opens', { ...still, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, async (p) => {
+  await p.goto(URL_); await ready(p); await p.waitForTimeout(400)
+  const spill = () => p.evaluate(() => [...document.querySelectorAll('#ui *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && getComputedStyle(e).visibility !== 'hidden' && (r.right > innerWidth + 1 || r.left < -1) }).map((e) => e.className || e.tagName))
+  ok(!(await spill()).length, `spills: ${await spill()}`)
+  const small = await p.$$eval('.home button, .home a', (b) => b.filter((e) => e.getBoundingClientRect().height < 43).length); ok(!small, `${small} small targets`)
+  await p.evaluate((id) => (location.hash = `#${id}`), dead.id); await alive(p); ok(!(await spill()).length, `card spills: ${await spill()}`)
+})
+await test('a broken collection says so and can be retried', { ...still, expectErrors: true }, async (p) => {
+  let fail = true; await p.route('**/collection.json', (r) => (fail ? r.fulfill({ status: 500, body: '' }) : r.continue()))
+  await p.goto(URL_); await p.waitForSelector('[role=alert]'); fail = false; await p.click('.wait button'); await ready(p)
+})
+await test('a world that will not load says so and can be retried', { ...still, expectErrors: true }, async (p) => {
+  let fail = true; await p.route('**/world-*.bin', (r) => (fail ? r.fulfill({ status: 404, body: '' }) : r.continue()))
+  await p.goto(`${URL_}#${dead.id}`); await p.waitForSelector('.state [role=alert]'); fail = false; await p.click('.state button'); await alive(p)
+})
+await test('the page about how it was made opens and leads back', still, async (p) => {
+  await p.goto(`${URL_}about.html`); ok((await p.$$('main p')).length > 6, 'too little text'); ok((await p.$$eval('[id]', (e) => e.filter((x) => x.dataset.fill !== undefined && !x.textContent.trim()).length)) === 0, 'an empty figure')
+  await p.click('a.home-link'); await ready(p)
+})
+await browser.close()
+console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0)

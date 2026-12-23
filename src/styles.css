@@ -1,0 +1,86 @@
+:root {
+  --ink: #2a1420; --wine: #381927; --wine-2: #4b2434; --bone: #fbeedb; --dim: #d9bfb4; --sky: #a9cdd0; --tag: #eef3f1; --gold: #f2b33d; --brick: #ba4a34;
+  --ui: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif; --big: "Climate Crisis Variable", "Arial Black", sans-serif;
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--sky); color: var(--ink); font: 450 17px/1.5 var(--ui); -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+::selection { background: var(--gold); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+h2:focus { outline: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+a { color: inherit; }
+svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#live, #cliff, #over { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#live { background: #1b0f18; cursor: grab; } #live:active { cursor: grabbing; }
+#over { pointer-events: none; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+.home { position: absolute; inset: 0; transition: opacity .5s var(--out), transform .7s var(--out); }
+.in .home { opacity: 0; transform: translateY(-14px); visibility: hidden; transition: opacity .4s, transform .5s, visibility 0s .5s; }
+.home header { position: absolute; top: max(22px, env(safe-area-inset-top)); left: 30px; max-width: 30rem; }
+h1 { font: 400 clamp(1.7rem, 3.6vw, 3.1rem)/0.95 var(--big); letter-spacing: 0; color: var(--ink); max-width: none; white-space: nowrap; }
+.home header p { margin-top: 10px; font-size: 1.02rem; line-height: 1.4; max-width: 44ch; font-weight: 500; }
+.home nav { position: absolute; top: max(24px, env(safe-area-inset-top)); right: 30px; display: flex; gap: 8px; pointer-events: auto; }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 4px; background: var(--ink); color: var(--bone); font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform .25s var(--out), background-color .2s; pointer-events: auto; }
+.chip:hover { background: #55283b; } .chip:active, .round:active { transform: scale(.97); }
+.chip.strong { background: var(--gold); color: var(--ink); } .chip.strong:hover { background: #ffc85c; }
+
+/* The time lever: a core sample up the right-hand side, as tall as the cliff. */
+.lever { position: absolute; right: 30px; bottom: 34px; height: calc(77.5% - 34px); width: 44px; pointer-events: auto; }
+.lever input { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; writing-mode: vertical-lr; direction: rtl; background: none; cursor: ns-resize; touch-action: none; }
+.lever input::-webkit-slider-runnable-track { width: 10px; background: var(--ink); border-radius: 5px; }
+.lever input::-moz-range-track { width: 10px; background: var(--ink); border-radius: 5px; }
+.lever input::-webkit-slider-thumb { -webkit-appearance: none; width: 44px; height: 22px; margin-left: -17px; border-radius: 4px; background: var(--gold); border: 3px solid var(--ink); }
+.lever input::-moz-range-thumb { width: 38px; height: 16px; border-radius: 4px; background: var(--gold); border: 3px solid var(--ink); }
+.home output { position: absolute; right: 30px; top: calc(max(24px, env(safe-area-inset-top)) + 54px); text-align: right; line-height: 1.2; font-weight: 500; font-variant-numeric: tabular-nums; }
+.home output b { display: block; font: 400 1.35rem/1.1 var(--big); font-variation-settings: "YEAR" 1990; }
+
+/* The label beside a living specimen. */
+.card { position: absolute; left: 0; top: 0; bottom: 0; width: min(404px, 34vw); min-width: 350px; padding: 18px 26px 34px; background: var(--wine); color: var(--bone); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; animation: slide .7s var(--out); scrollbar-width: thin; scrollbar-color: #8d5a63 transparent; }
+@keyframes slide { from { transform: translateX(-100%); } }
+.card .bar { display: flex; gap: 6px; margin: 0 -8px 14px; } .card .bar span { flex: 1; }
+.round { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 4px; transition: transform .25s var(--out), background-color .2s; } .round:hover { background: var(--wine-2); }
+.card h2 { font: 400 1.72rem/1.04 var(--big); font-variation-settings: "YEAR" 1990; overflow-wrap: anywhere; text-wrap: balance; }
+.card h3 { font-size: 1.05rem; font-weight: 700; margin: 22px 0 4px; }
+.card p { max-width: 46ch; } .card p + p { margin-top: 8px; }
+.when { margin-top: 10px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.bones { display: block; width: 100%; margin: 6px 0 8px; }
+.state p { display: flex; align-items: center; gap: 10px; padding: 9px 13px; margin-bottom: 14px; background: var(--wine-2); border-radius: 4px; } .state .chip { margin-bottom: 14px; }
+.busy::before { content: ""; width: 10px; height: 10px; background: var(--gold); border-radius: 50%; animation: beat 1s ease-in-out infinite alternate; }
+@keyframes beat { from { transform: scale(.5); opacity: .5; } }
+.speeds { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--ink); border-radius: 5px; padding: 3px; }
+.speeds button { min-height: 40px; border-radius: 3px; font-weight: 600; font-size: .95rem; color: var(--dim); } .speeds button[aria-pressed=true] { background: var(--bone); color: var(--ink); } .speeds button:not([aria-pressed=true]):hover { color: var(--bone); }
+.mind canvas { width: 100%; display: block; margin: 12px 0 2px; }
+.link { display: inline-flex; gap: 9px; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-color: #a06d74; text-underline-offset: 4px; } .link:hover { text-decoration-color: var(--gold); }
+.visit { margin: 8px -26px 20px; padding: 18px 26px 20px; background: var(--ink); } .visit .chip { margin-top: 12px; } .visit .chip:not(.strong) { background: var(--wine-2); }
+.visit .num { font: 400 2rem/1 var(--big); font-variation-settings: "YEAR" 1985; color: var(--gold); margin-right: 4px; font-variant-numeric: tabular-nums; }
+.tally { display: block; width: 100%; height: 60px; margin: 10px 0; }
+.traits { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 9px; }
+.traits li { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 12px; }
+.traits i { position: relative; height: 10px; background: #5d3142; border-radius: 2px; } .traits i::before { content: ""; position: absolute; inset: 0; background: var(--bone); border-radius: 2px; transform-origin: left; transform: scaleX(var(--v)); }
+.traits .was::after { content: ""; position: absolute; left: calc(var(--was) * 100%); top: -4px; bottom: -4px; width: 4px; margin-left: -2px; background: var(--gold); outline: 2px solid var(--wine); }
+.key { font-size: .92rem; color: var(--dim); margin-top: 8px; }
+.kin { display: grid; gap: 2px; margin: 4px -10px 0; } .kin a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 10px; border-radius: 4px; text-decoration: none; font-weight: 600; } .kin a:hover { background: var(--wine-2); } .kin canvas, .list canvas { width: 48px; height: 32px; flex: none; }
+
+.list { margin: auto; width: min(760px, calc(100vw - 32px)); max-height: min(82dvh, 860px); padding: 0; border: 0; border-radius: 8px; background: var(--wine); color: var(--bone); overflow: hidden; pointer-events: auto; } .list[open] { display: flex; flex-direction: column; animation: rise .5s var(--out); }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+.list::backdrop { background: rgb(42 20 32 / .55); }
+.list header { display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 10px 26px; } .list h2 { font: 400 1.5rem/1 var(--big); font-variation-settings: "YEAR" 1990; }
+.list ul { list-style: none; padding: 0 14px 18px; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; scrollbar-width: thin; scrollbar-color: #8d5a63 transparent; }
+.list a { display: grid; grid-template-columns: 48px 1fr; column-gap: 12px; align-items: center; padding: 8px 12px; border-radius: 4px; text-decoration: none; } .list a:hover { background: var(--wine-2); } .list canvas { grid-row: span 2; } .list b { line-height: 1.2; } .list span { font-size: .9rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+.wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; font-weight: 600; pointer-events: auto; } .wait button { background: var(--ink); color: var(--bone); padding: 0 18px; min-height: 44px; border-radius: 4px; }
+
+#ui .chip i { font-style: normal; } .short { display: none; }
+@media (max-width: 759px) {
+  .long, .home .chip i { display: none; } .short { display: inline; }
+  body { font-size: 16px; }
+  .home header { left: 18px; right: 18px; top: max(14px, env(safe-area-inset-top)); } h1 { font-size: clamp(1.7rem, 9.4vw, 2.4rem); } .home header p { font-size: .97rem; margin-top: 7px; }
+  .home nav { top: auto; right: auto; left: 14px; bottom: max(14px, env(safe-area-inset-bottom)); } .home nav { gap: 6px; right: 14px; } .home nav .chip { padding: 0 12px; font-size: .93rem; }
+  .lever { right: 8px; bottom: 74px; height: calc(70% - 74px); } .home output { right: 18px; top: auto; bottom: calc(70% + 34px); } .home output b { font-size: 1.05rem; }
+  .card { top: auto; width: 100%; min-width: 0; height: 54dvh; border-radius: 12px 12px 0 0; padding: 8px 20px 34px; animation-name: up; } .visit { margin-inline: -20px; padding-inline: 20px; }
+  @keyframes up { from { transform: translateY(100%); } }
+  .bones { width: 78%; margin-inline: auto; } .list ul { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

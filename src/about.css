@@ -1,0 +1,11 @@
+html, body.read { height: auto; min-height: 100dvh; overflow: auto; background: #381927; } body.read { background: #381927; color: #fbeedb; }
+.read main { max-width: 47rem; margin: 0 auto; padding: 34px 26px 110px; }
+.read h1 { font-size: clamp(2.1rem, 7vw, 4rem); color: #f2b33d; margin: 34px 0 18px; white-space: normal; font-variation-settings: "YEAR" 2019; }
+.read h2 { font: 400 1.35rem/1.15 var(--big); font-variation-settings: "YEAR" 1990; margin: 46px 0 12px; }
+.read p, .read li { font-size: 1.1rem; line-height: 1.6; max-width: 64ch; } .read p + p { margin-top: 12px; } .read .lead { font-size: 1.32rem; line-height: 1.45; }
+.read ul { padding-left: 1.2em; display: grid; gap: 10px; } .read li::marker { color: #f2b33d; }
+.home-link { font-weight: 600; text-underline-offset: 4px; display: inline-flex; min-height: 44px; align-items: center; } .home-link:hover { color: #f2b33d; }
+figure { margin: 26px 0 18px; } figure svg { width: 100%; height: auto; stroke: none; display: block; } figcaption { font-size: .98rem; color: #d9bfb4; margin-top: 8px; max-width: 64ch; }
+figure text { font: 500 15px var(--ui); fill: #d9bfb4; } .grid { stroke: #6b3d4e; stroke-width: 1; } circle { stroke: #381927; stroke-width: 2; } .gone { fill: #f2b33d; } .here { fill: #e8644a; } figure a:hover circle, figure a:focus-visible circle { stroke: #fbeedb; } figure a:focus-visible { outline: none; }
+@media (max-width: 600px) { figure text { font-size: 24px; } .read main { padding-inline: 20px; } }
+.line { fill: none; stroke: #f2b33d; stroke-width: 3; stroke-linejoin: round; } .area { fill: #e8644a; } .start { fill: none; stroke: #d9bfb4; stroke-width: 1.5; stroke-dasharray: 3 6; } figure text.name { fill: #fbeedb; font-weight: 650; }
