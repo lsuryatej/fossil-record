@@ -47,7 +47,7 @@ describe('the cliff', () => {
 })
 
 describe('the saved worlds', () => {
-  it('wake up as the same worlds: 500 ticks on, every animal matches the fingerprint taken when they were saved', () => {
+  it('wake up as the same worlds: 500 ticks on, every animal matches the fingerprint the original run had at that moment', () => {
     for (const w of [col.worlds[0], col.worlds.at(-1)!]) {
       expect(existsSync(new URL(w.file, dir))).toBe(true)
       const sim = Sim.load(raw(w.file))

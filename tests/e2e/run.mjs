@@ -87,5 +87,27 @@ await test('the page about how it was made opens and leads back', still, async (
   await p.goto(`${URL_}about.html`); ok((await p.$$('main p')).length > 6, 'too little text'); ok((await p.$$eval('[id]', (e) => e.filter((x) => x.dataset.fill !== undefined && !x.textContent.trim()).length)) === 0, 'an empty figure')
   await p.click('a.home-link'); await ready(p)
 })
+await test('leaving while the rock is still crumbling gives the cliff back', {}, async (p) => {
+  const midway = () => p.waitForFunction(() => { const r = window.museum?.cliff.hole.r; return r > 0.05 && r < 1.5 }, null, { timeout: 25000 })
+  const back = async () => { await p.waitForSelector('.card', { state: 'hidden' }); await p.waitForTimeout(2200); const v = await p.evaluate(() => [document.querySelector('#cliff').style.visibility, window.museum.cliff.hole.r]); ok(v[0] !== 'hidden' && v[1] === 0, `left behind: ${v}`) }
+  await p.goto(`${URL_}#${dead.id}`); await midway(); await p.keyboard.press('Escape'); await back()
+  await p.evaluate((id) => (location.hash = `#${id}`), dead.id); await midway(); await p.click('[data-do=home]'); await back()
+  await p.evaluate((id) => (location.hash = `#${id}`), dead.id); await midway(); await p.keyboard.press('ArrowRight'); await alive(p)
+  ok(await p.evaluate(() => window.museum.cliff.hole.r > 2), 'the next fossil never opened')
+})
+await test('without WebGL2 the collection can still be read', still, async (p) => {
+  await p.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : get.call(this, k, ...a) } })
+  await p.goto(URL_); await p.waitForSelector('.plain'); ok((await p.$$('.plain li')).length === col.species.length, 'wrong number listed')
+})
+await test('losing the graphics card for a moment brings the same fossil back', still, async (p) => {
+  await p.goto(`${URL_}#${dead.id}`); await alive(p); await p.evaluate(() => (window.before = true))
+  await p.evaluate(() => { const x = document.querySelector('#cliff').getContext('webgl2').getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 300) })
+  await p.waitForFunction(() => !window.before, null, { timeout: 15000 }); await alive(p); ok((await p.textContent('.card h2')) === dead.name, 'another fossil opened')
+})
+await test('a phone on its side keeps the words off the rock', { ...still, viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }, async (p) => {
+  await p.goto(URL_); await ready(p); await p.waitForTimeout(400)
+  const hit = await p.evaluate(() => { const top = innerHeight * 0.34, boxes = ['h1', '.home nav', '.home output', '.lever'].map((q) => [q, document.querySelector(q).getBoundingClientRect()]); const out = boxes.filter(([q, r]) => q !== '.lever' && r.bottom > top).map(([q]) => q); for (const [q, a] of boxes) for (const [w, b] of boxes) if (q < w && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(`${q} on ${w}`); return out })
+  ok(!hit.length, hit.join(', '))
+})
 await browser.close()
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0)

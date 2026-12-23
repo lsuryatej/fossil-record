@@ -3,7 +3,7 @@ import { YEAR_LEN } from '../sim/constants'
 import type { FocusMsg, StatsMsg } from '../sim/protocol'
 import { animal, skeleton } from './bones'
 import { Cliff } from './cliff'
-import type { Collection, Specimen } from './collection'
+import { stockFrom, type Collection, type Specimen } from './collection'
 import { arrange, fold, hit, WIDE, type Layout } from './layout'
 import { drawMind } from './mind'
 import { Room } from './room'
@@ -38,6 +38,8 @@ export class Museum {
   private row = 0
   private dirty = true
   private flight = 0
+  /** Settles when the camera has reached the chosen fossil. */
+  private flown: Promise<unknown> = Promise.resolve()
   private chosen: Specimen | null = null
   private guest = false
   private tally: number[] = []
@@ -73,11 +75,13 @@ export class Museum {
 
   // ---------- measuring ----------
   private get small(): boolean { return this.w < 760 }
+  /** A phone on its side. */
+  private get low(): boolean { return !this.small && this.h < 520 }
   /** Pixels per cliff unit and per row before zooming. */
   private get sx(): number { return Math.max((this.w - this.margin) / WIDE, 0.62) }
   /** Room kept clear on the right for the time lever. */
   private get margin(): number { return this.small ? 0 : 84 }
-  private get sy(): number { return (this.h * (this.small ? 0.7 : 0.775)) / this.col.rows }
+  private get sy(): number { return (this.h * (this.small ? 0.7 : this.low ? 0.66 : 0.775)) / this.col.rows }
   private get px(): number { return this.sx * this.zoom }
   private get py(): number { return this.sy * this.zoom }
   private X = (x: number) => (x - this.panX) * this.px + this.mid
@@ -177,7 +181,7 @@ export class Museum {
       if (x < 0 || x > this.w || y < 90 || y > this.h - 20) continue
       c.font = `${loud ? 650 : 520} ${size}px "Atkinson Hyperlegible Next Variable", sans-serif`
       const text = p.s.name, wide = c.measureText(text).width + 16, tall = size + 11
-      const box: [number, number, number, number] = [Math.min(this.w - wide - (this.small ? 58 : 6), Math.max(6, x - wide / 2)), y - tall / 2, wide, tall]
+      const box: [number, number, number, number] = [Math.min(this.w - wide - (this.small ? 58 : this.low ? 78 : 6), Math.max(6, x - wide / 2)), y - tall / 2, wide, tall]
       if (!loud && taken.some(([a, b, w, h]) => box[0] < a + w + 5 && box[0] + wide + 5 > a && box[1] < b + h + 4 && box[1] + tall + 4 > b)) continue
       if (!loud && taken.length > (this.small ? 9 : 26) * this.zoom) break
       taken.push(box)
@@ -226,13 +230,14 @@ export class Museum {
       else if (what === 'next') this.step(1)
       else if (what === 'prev') this.step(-1)
       else if (what === 'other') this.room.find()
-      else if (what === 'release') void this.enter(this.chosen!, !this.guest)
+      else if (what === 'release') { void this.enter(this.chosen!, !this.guest); this.card.querySelector<HTMLElement>('[data-do=release]')?.focus({ preventScroll: true }) }
       else if (what === 'retry') void this.enter(this.chosen!, this.guest)
       else if (what.startsWith('speed')) { this.room.speed(+what.slice(5)); this.card.querySelectorAll('[data-do^=speed]').forEach((q) => q.setAttribute('aria-pressed', String(q === b))) }
     })
     this.list.addEventListener('click', (e) => { if (e.target === this.list || (e.target as HTMLElement).closest('a')) this.list.close() })
   }
   private zoomAt(x: number, y: number, k: number): void {
+    if (this.chosen) return
     this.flight++
     const cx = (x - this.mid) / this.px + this.panX, r = (this.h - y) / this.py + this.panY
     this.zoom = Math.min(7, Math.max(1, this.zoom * k))
@@ -255,18 +260,18 @@ export class Museum {
     this.card.hidden = false
     if (before && this.cliff.hole.r > 2) { this.cliff.chosen = id; await this.enter(p.s, false); return }
     // Fly into the rock until the fossil fills the clear part of the screen.
-    this.cliff.chosen = id
+    this.cliff.chosen = id; this.cliff.hole.r = 0
     const z0 = this.zoom, x0 = this.panX, y0 = this.panY
     const wide = p.half[Math.round(p.lie) - p.s.from] ?? 6, z1 = Math.min(7, Math.max(2.4, (this.small ? this.w * 0.3 : this.h * 0.24) / (Math.max(wide, 6) * this.sx)))
     const goal = () => { const kx = this.sx * z1, ky = this.sy * z1; return { x: p.x - (this.room.offset.x + this.w / 2 - this.mid) / kx, y: p.lie + fold(p.x) - (this.h / 2 + this.room.offset.y) / ky } }
-    const flown = this.run(now ? 1 : 1500, (t) => {
+    this.flown = this.run(now ? 1 : 1500, (t) => {
       const e = ease(t), g = goal()
       this.zoom = z0 * (z1 / z0) ** e
       const m = z1 === z0 ? e : (1 / z0 - 1 / this.zoom) / (1 / z0 - 1 / z1) // keeps the target still on screen while zooming
       this.panX = x0 + (g.x - x0) * m; this.panY = y0 + (g.y - y0) * m
       this.cliff.strength = e
     })
-    await Promise.all([flown, this.enter(p.s, false)])
+    await Promise.all([this.flown, this.enter(p.s, false)])
   }
 
   /** Wake the world this species lived in, or set it down in the last one as a visitor. */
@@ -278,7 +283,7 @@ export class Museum {
     this.say(guest ? `Waking year ${yearOf(worlds[lastWorld].time)}, with 60 visitors` : s.world < 0 ? '' : `Waking the world of year ${yearOf(worlds[s.world].time)}`, true)
     if (s.world < 0) { this.say('Too few ever lived at once to visit it. Only the bones are here.'); return }
     try {
-      if (guest) await this.room.open(worlds[lastWorld].file, s.id, { file: worlds[s.world].file, species: s.id, count: 60 })
+      if (guest) await this.room.open(worlds[lastWorld].file, s.id, { file: worlds[stockFrom(this.col, s)].file, species: s.id, count: 60 })
       else await this.room.open(worlds[s.world].file, s.id)
     } catch (e) {
       console.error(e)
@@ -291,9 +296,10 @@ export class Museum {
       this.c.clearRect(0, 0, this.w, this.h)
       const x = this.w / 2 + this.room.offset.x, y = this.h / 2 - this.room.offset.y
       // Let the flight finish before the rock gives way.
-      await new Promise((r) => setTimeout(r, calm.matches ? 0 : 350))
+      await this.flown
       if (this.chosen !== s) return
-      await this.run(1700, (t) => { this.cliff.hole = { x, y, r: 0.001 + 2.6 * t ** 1.6 } })
+      // Cut short by Escape, Back or another species: whoever did that owns the cliff now.
+      if (!(await this.run(1700, (t) => { this.cliff.hole = { x, y, r: 0.001 + 2.6 * t ** 1.6 } })) || this.chosen !== s) return
       this.cliff.canvas.style.visibility = this.over.style.visibility = 'hidden'
     }
   }

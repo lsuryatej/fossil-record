@@ -19,7 +19,7 @@ const sim = new Sim(seed, CAP), eco = sim.eco
 const ticks = Math.round((+minutes * 60) / DT), every = STEP / DT
 const col: Collection = { seed, cap: CAP, step: STEP, rows: 0, warm: [], dust: [], plants: [], generation: [], population: [], hunters: [], fear: [], impacts: [], species: [], worlds: [] }
 const at = new Map<number, Specimen>()
-const worlds: { tick: number; bytes: Uint8Array; counts: Map<number, number> }[] = []
+const worlds: { tick: number; print: string; bytes: Uint8Array; counts: Map<number, number> }[] = []
 const r3 = (v: number) => Math.round(v * 1000) / 1000
 
 for (let t = 0; t <= ticks; t++) {
@@ -42,10 +42,15 @@ for (let t = 0; t <= ticks; t++) {
     }
     col.rows++
   }
-  if (t && t % SAVE === 0) worlds.push({ tick: t, bytes: new Uint8Array(sim.save()), counts: new Map(eco.book.list.filter((s) => s.count > 0).map((s) => [s.id, s.count])) })
+  // A fingerprint of this very run, 500 ticks after each save, for resumed worlds to match.
+  if (t > 500 && (t - 500) % SAVE === 0) worlds.at(-1)!.print = sim.print()
+  if (t && t % SAVE === 0) worlds.push({ tick: t, print: '', bytes: new Uint8Array(sim.save()), counts: new Map(eco.book.list.filter((s) => s.count > 0).map((s) => [s.id, s.count])) })
   if (t % 18000 === 0) console.log(`${(t * DT) / 60} min, ${eco.count} alive, ${eco.book.list.filter((s) => s.extinct < 0).length} species of ${eco.book.list.length}`)
 }
-for (const [id, e] of eco.ends) at.get(id)!.ends = e
+const finish = { time: sim.time, ends: new Map([...eco.ends].map(([k, v]) => [k, [...v] as typeof v])) }
+const end = worlds.at(-1)!
+for (let t = ticks; !end.print; t++) { if (t === end.tick + 500) end.print = sim.print(); else sim.step() }
+for (const [id, e] of finish.ends) at.get(id)!.ends = e
 const names = nameAll([...at.values()].map((s) => ({ ...s, extinct: s.died, count: 0 })))
 for (const s of at.values()) s.name = names.get(s.id)!
 
@@ -54,7 +59,7 @@ const keep = new Set<number>()
 for (const s of at.values()) if (s.peak >= KEEP) for (let q: Specimen | undefined = s; q && !keep.has(q.id); q = at.get(q.parent)) keep.add(q.id)
 col.species = [...at.values()].filter((s) => keep.has(s.id))
 for (const s of col.species) s.kids = col.species.filter((q) => q.parent === s.id).length
-col.impacts = sim.impacts.filter((i) => i.time < sim.time).map((i) => ({ time: r3(i.time), size: r3(i.size) }))
+col.impacts = sim.impacts.filter((i) => i.time < finish.time).map((i) => ({ time: r3(i.time), size: r3(i.size) }))
 
 // As few saved worlds as will show every species in decent numbers. The last one is always kept: it is the present.
 const good = (w: (typeof worlds)[number], s: Specimen) => (w.counts.get(s.id) ?? 0) >= Math.max(8, Math.min(60, s.peak * 0.5))
@@ -76,16 +81,17 @@ let size = 0
 chosen.forEach((w, k) => {
   const again = Sim.load(w.bytes.slice().buffer)
   for (let i = 0; i < 500; i++) again.step()
+  if (again.print() !== w.print) throw new Error(`World ${k} does not resume as it was`)
   const gz = gzipSync(w.bytes, { level: 9 }), file = `world-${k}.bin`
   size += gz.length
   writeFileSync(new URL(file, out), gz)
-  col.worlds.push({ time: r3(START_TIME + w.tick * DT), tick: w.tick, file, print: again.print() })
+  col.worlds.push({ time: r3(START_TIME + w.tick * DT), tick: w.tick, file, print: w.print })
 })
 // The same dig again gives the same worlds, so survival trials already run still hold.
 if (old && old.worlds.map((w) => w.print).join() === col.worlds.map((w) => w.print).join()) {
   console.log('Same fingerprints as the last dig')
-  col.invader = old.invader
-  for (const s of col.species) { const q = old.species.find((q) => q.id === s.id); if (q?.trial) s.trial = q.trial; if (q?.graft) s.graft = q.graft }
+  col.invader = old.invader; col.odds = old.odds; col.graftFear = old.graftFear
+  for (const s of col.species) { const q = old.species.find((q) => q.id === s.id); if (q?.trial) s.trial = q.trial; if (q?.graft) s.graft = q.graft; if (q?.stock) s.stock = q.stock }
 }
 writeFileSync(new URL('collection.json', out), JSON.stringify(col))
 console.log(`${col.species.length} species kept of ${at.size}, ${col.species.filter((s) => s.died >= 0).length} extinct, ${col.species.filter((s) => s.world < 0).length} without a world, ${chosen.length} worlds, ${(size / 1e6).toFixed(1)} MB`)

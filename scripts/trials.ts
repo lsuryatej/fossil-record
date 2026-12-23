@@ -6,8 +6,11 @@ import { spawn } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import type { Collection } from '../src/museum/collection'
-import { average } from '../src/museum/fear'
-import { release } from '../src/museum/trial'
+import { stockFrom } from '../src/museum/collection'
+import { mean } from '../src/museum/story'
+import { odds } from '../src/museum/odds'
+import { average, fear, graft } from '../src/museum/fear'
+import { land } from '../src/museum/trial'
 import { DT } from '../src/sim/constants'
 import { Sim } from '../src/sim/sim'
 
@@ -22,10 +25,11 @@ if (part !== undefined) {
   const wiring = grafted ? average(Sim.load(world(0)).eco) : undefined
   for (let i = +part; i < jobs.length; i += WORKERS) {
     const { s, k } = jobs[i]
-    console.log(JSON.stringify([s.id, k, release(world(s.world), s.id, world(col.worlds.length - 1), COUNT, Math.round((+minutes * 60) / DT), k, wiring)]))
+    const r = land(world(stockFrom(col, s)), s.id, world(col.worlds.length - 1), COUNT, Math.round((+minutes * 60) / DT), k, { wiring })
+    console.log(JSON.stringify([s.id, k, r.left, r.stock]))
   }
 } else {
-  const rows: [number, number, number][] = []
+  const rows: [number, number, number, number][] = []
   await Promise.all(Array.from({ length: WORKERS }, (_, w) => new Promise<void>((done, fail) => {
     const p = spawn('npx', ['tsx', new URL(import.meta.url).pathname, ...process.argv.slice(2)], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, PART: String(w) } })
     let text = ''
@@ -34,10 +38,14 @@ if (part !== undefined) {
   })))
   const now: Collection = JSON.parse(readFileSync(new URL('collection.json', dir), 'utf8'))
   for (const s of now.species) {
-    const mine = rows.filter((r) => r[0] === s.id).sort((a, b) => a[1] - b[1]).map((r) => r[2])
+    const got = rows.filter((r) => r[0] === s.id).sort((a, b) => a[1] - b[1]), mine = got.map((r) => r[2])
     if (!mine.length) continue
-    if (grafted) s.graft = mine; else s.trial = mine
+    if (grafted) s.graft = mine; else { s.trial = mine; s.stock = got[0][3] }
     console.log(`${s.name.padEnd(28)} ${s.died < 0 ? 'alive  ' : 'extinct'} born ${(s.born / 60).toFixed(0).padStart(3)} min  ${mine.join(' ')}`)
   }
+  const load = (k: number) => Sim.load(new Uint8Array(gunzipSync(readFileSync(new URL(now.worlds[k].file, dir)))).buffer).eco
+  if (grafted) { const e = load(now.worlds.length - 1), before = fear(e); graft(e, average(load(0))); now.graftFear = [before, fear(e)].map((v) => Math.round(v * 1000) / 1000) as [number, number] }
+  const of = (dead: boolean) => now.species.filter((s) => s.trial && s.died >= 0 === dead).map((s) => mean(s.trial!))
+  now.odds = odds(of(true), of(false)); console.log(now.odds, now.graftFear)
   writeFileSync(new URL('collection.json', dir), JSON.stringify(now))
 }

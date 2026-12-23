@@ -17,28 +17,34 @@ No server and no accounts. The recorded history is in `public/collection` (17 MB
 ## What is real
 
 - **The history.** One run of a deterministic artificial-life simulation, 312 simulated minutes long. Animals carry 8 genes and a neural network of 146 weights, and nothing rewards them except living long enough to breed. Fossil widths are head counts, rock colours are that age's climate, dark lines are impacts.
-- **The waking.** Whole worlds were saved as bytes: every animal, plant, drop of soil water and the random number generator. Resuming one continues the original run bit for bit. A test wakes two of them (the first and the last), runs each 500 steps and compares a fingerprint of every animal with the one taken during the dig.
+- **The waking.** Whole worlds were saved as bytes: every animal, plant, drop of soil water and the random number generator. Resuming one continues the original run bit for bit. A test wakes two of them (the first and the last), runs each 500 steps and compares a fingerprint of every animal with the one the original run had at that moment.
 - **The names.** Built from descent and from what changed. The Latin is decorative.
 
-One thing nobody planned: from year 6 to year 10 no animal alive could hunt. Then a grazing line took to carrion and hunting evolved again. In between, grazers' swerve away from danger faded from 0.99 to 0.70, and it recovered to 0.91 once hunters were back.
+One thing nobody planned: from year 6 to year 10 no animal alive could hunt. Then a grazing line took to carrion and hunting evolved again. Grazers' swerve away from danger had slipped from 0.99 to 0.91 as the last hunters dwindled, fell to 0.70 without them, and was back at 0.91 by the end.
 
 ## The experiment
 
-Would an extinct species survive today? Sixty animals of each of the 32 species were released into the last recorded age, eight times each, and counted ten simulated minutes later.
+Would an extinct species survive today? Sixty animals of each of the 32 species were released into the last recorded age, eight times each, and counted ten simulated minutes later. Living species, taken from that same age, got the same treatment for comparison.
 
-| | Typical count after ten minutes |
+| | Typical count after ten minutes | Releases that died out |
+|---|---|---|
+| Extinct species (16) | 49 | 16 of 128 |
+| Living species (16) | 126 | 0 of 128 |
+
+Shuffled labels give so large a difference in ranks 3.5% of the time (0.2% if you compare the medians). Species are cousins, so those odds are rough.
+
+One extinct scavenger, *Kaleceras magnus*, broke the pattern. It reached 632, far more than anything alive, and most of its descendants were hunters by then. Two explanations were tested:
+
+| Release of 60 *Kaleceras magnus* | Average after ten minutes |
 |---|---|
-| Extinct species (16) | 49 |
-| Living species (16) | 122 |
-| Older half | 42 |
-| Younger half | 128 |
+| Into the last age | 632 |
+| Into each of the eleven saved ages | 351 to 650 |
+| Into the last age, prey given the danger senses of year 1 | 641 |
+| Into the last age, only on the landmass it came from | 85 |
+| Into its own age, only on that landmass | 53 |
 
-Shuffled labels give a gap as wide as extinct against living 9.4% of the time, and as wide as old against young 0.7% of the time. Species are cousins, so those odds are rough.
-
-One extinct scavenger, *Kaleceras magnus*, reached 632, far more than anything alive. Two explanations were tested:
-
-1. **Prey forgot to be afraid.** Every modern grazer was given the danger wiring of the first saved world. The visitor reached 641 instead of 632, so no.
-2. **It had been stuck on an island.** Released into all eleven saved ages it thrived in every one, its own included. In its own time all 124 lived on one landmass with 13% of the land. The release put them on several.
+1. **Prey forgot to be afraid.** Probably not the reason. It did well even in the first saved age, where prey were most fearful. The transplant changed nothing, though it was mild: average fear only rose from 0.90 to 0.95.
+2. **It had been stuck on an island.** Yes. In its saved world all 124 lived on one landmass with 13% of the land. Kept there, visitors reach about 13% of what they otherwise would.
 
 ## What is inside
 
@@ -65,11 +71,13 @@ To repeat the numbers above, or dig a different world:
 npm run dig -- marl 312                                # about 5 minutes
 npm run trials                                         # every species, eight landings
 npx tsx scripts/trials.ts 8 10 graft "Kaleceras magnus"  # prey with year-1 fear
-npx tsx scripts/ages.ts "Kaleceras magnus"               # one species, every saved age
+npx tsx scripts/ages.ts "Kaleceras magnus"               # every saved age, and the island test
 ```
 
 ## Limits
 
+- Eight species had fewer than 60 animals alive to copy (*Kaleceras caecus* only 9), so some visitors were duplicates.
+- Extinct species were copied from the saved age they were commonest in, not their last days.
 - One planet, one history. Another seed gives another cliff.
 - A species is a cluster past a distance threshold. Move the threshold and the tree changes.
 - The simulator's settings were tuned by hand so that hunters and impacts gave a lively record without wiping the world out, and this seed was picked from several for its history.

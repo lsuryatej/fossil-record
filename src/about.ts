@@ -4,7 +4,7 @@ import './styles.css'
 import './about.css'
 import type { Collection, Specimen } from './museum/collection'
 import { mean, yearOf } from './museum/story'
-import { Rng } from './sim/rng'
+import { median } from './museum/odds'
 import { YEAR_LEN } from './sim/constants'
 
 const col: Collection = await (await fetch('./collection/collection.json')).json()
@@ -27,21 +27,12 @@ put('hunters', `The world began with one kind of grazer and one kind of hunter.$
   ? ` The hunters dwindled, and from year ${when(gap[0])} to year ${when(gap[1])} not one animal alive could hunt. Then a grazing line took to carrion, and hunting began again.` : ''}${later.length
   ? ` ${list(later.map((s) => `${s.name} (year ${yearOf(s.born)})`))} came from ${list([...new Set(later.map((s) => by.get(s.parent)!.name))])}, which mostly grazed.` : ''}`)
 
-const tried = col.species.filter((s) => s.trial), lost = tried.reduce((a, s) => a + s.trial!.filter((n) => !n).length, 0), tries = tried.reduce((a, s) => a + s.trial!.length, 0)
-const middle = (l: number[]) => { const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
+const tried = col.species.filter((s) => s.trial), fails = (l: typeof tried) => l.reduce((a, s) => a + s.trial!.filter((n) => !n).length, 0), tries = tried.reduce((a, s) => a + s.trial!.length, 0)
 const gone = tried.filter((s) => s.died >= 0), here = tried.filter((s) => s.died < 0), top = [...tried].sort((a, b) => mean(b.trial!) - mean(a.trial!))
-const best = top[0], inv = col.invader && by.get(col.invader.id), home = col.invader?.home
-put('method', `Sixty animals of each of the ${tried.length} species were set down in year ${yearOf(col.worlds.at(-1)!.time)}, ${tried[0].trial!.length} times each with different landings, and counted ten minutes later. Species still alive in that year got the same treatment, as newcomers in their own world, for comparison.`)
-const typical = (l: typeof tried) => Math.round(middle(l.map((s) => mean(s.trial!)))), inOrder = [...tried].sort((a, b) => a.born - b.born), early = inOrder.slice(0, tried.length >> 1), late = inOrder.slice(tried.length >> 1)
-/** How often shuffled labels split the counts at least as unevenly as the real ones do. */
-function chance(a: typeof tried, b: typeof tried): number {
-  const v = [...a, ...b].map((s) => mean(s.trial!)), rng = new Rng(7), k = a.length, wins = () => { let n = 0; for (let i = 0; i < k; i++) for (let j = k; j < v.length; j++) n += v[i] > v[j] ? 1 : v[i] === v[j] ? 0.5 : 0; return Math.abs(n - (k * b.length) / 2) }
-  const real = wins(); let hits = 0
-  for (let t = 0; t < 4000; t++) { for (let i = v.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [v[i], v[j]] = [v[j], v[i]] } if (wins() >= real) hits++ }
-  return hits / 4000
-}
-const odds = (p: number) => (p < 0.001 ? 'less than one time in a thousand' : `${(p * 100).toFixed(p < 0.095 ? 1 : 0)}% of the time`)
-put('finding', `Only ${lost} of ${tries} releases died out. The typical extinct species went from 60 to ${typical(gone)} and the typical living one to ${typical(here)}, though shuffling the labels gives a gap that wide ${odds(chance(gone, here))}. Now split them by age instead. The older half typically ended at ${typical(early)} and the younger half at ${typical(late)}, a gap chance gives ${odds(chance(early, late))}. One extinct species broke the pattern. ${best.name}, a scavenger that hunted now and then, became ${Math.round(mean(best.trial!))}, more than anything alive.`)
+const best = top[0], inv = col.invader && by.get(col.invader.id), home = col.invader?.home, few = tried.filter((s) => s.stock! < 60)
+const typical = (l: typeof tried) => Math.round(median(l.map((s) => mean(s.trial!)))), half = Math.ceil(gone.length / 2), percent = (p: number) => (p * 100).toFixed(p < 0.1 ? 1 : 0) + '%'
+put('method', `Sixty animals of each of the ${tried.length} species were set down in year ${yearOf(col.worlds.at(-1)!.time)}, ${tried[0].trial!.length} times each with different landings, and counted ten minutes later. Extinct species came from the saved age they were most common in. Species still alive came from that same last year, as newcomers in their own world, for comparison. Where fewer than sixty were alive to copy, as for ${say(few.length)} species, some were set down twice or more.`)
+put('finding', `Mostly not as well as the animals that replaced them. The typical extinct species went from 60 to ${typical(gone)}, the typical living one to ${typical(here)}. ${fails(here) ? `Of ${tries} releases ${fails(tried)} died out, ${fails(gone)} of them extinct species` : `Only ${fails(tried)} of ${tries} releases died out, and all of them were extinct species`}. Shuffling the labels gives so large a difference in ranks ${percent(col.odds!.ranks)} of the time. The older extinct species did worst: the first ${say(half)} to appear typically ended at ${typical(gone.slice(0, half))}, the rest at ${typical(gone.slice(half))}. Then there is ${best.name}, which became ${Math.round(mean(best.trial!))}, more than anything alive.`)
 put('caption', 'Each dot is a species, placed by the year it first appeared and how many were alive ten minutes after 60 were released, averaged over the tries. Gold is extinct, red is still living.')
 
 const T = col.rows * col.step, W = 720, x = (t: number) => 62 + (t / T) * (W - 86)
@@ -59,10 +50,13 @@ const draw = (id: string, h: number, label: string, body: string) => { const g =
   draw('plot', H, `Survivors by species. ${document.getElementById('finding')!.textContent}`, [0, 200, 400, 600].map((v) => rule(y(v), String(v))).join('') + `<path d="M56 ${y(60)}H${W - 10}" class="start"/><text x="${W - 12}" y="${y(60) - 7}" text-anchor="end">60 released</text>` + yearMarks(H) + dots.join(''))
 }
 if (inv && home) {
-  const left = col.invader!.left.map(mean), g = inv.graft && Math.round(mean(inv.graft))
-  put('island', `Why was ${inv.name} never common in its own time, when it peaked at ${inv.peak}? It could thrive then too. Set down in each of the ${say(col.worlds.length)} saved ages in turn, 60 became between ${Math.round(Math.min(...left))} and ${Math.round(Math.max(...left))} every time. The difference was where it lived. ${home[0] === home[1] ? `All ${home[1]}` : `${home[0]} of the ${home[1]}`} alive in its saved world were on a single landmass with ${Math.round(home[2] * 100)}% of the planet’s land. Visitors land on several. It was an island species, and the sea protected everyone else.`)
-  put('fear', `The first suspect was fear. Each grazer’s brain can be asked directly how hard it would swerve from a hunter at its side. In the first year the answer is nearly as hard as it can, ${col.fear[30].toFixed(2)} out of 1. Through the years without hunters nobody was selected for it, and it faded to ${Math.min(...col.fear).toFixed(2)}. When hunting came back, so did the flinch: ${col.fear.at(-1)!.toFixed(2)} at the end.`)
-  if (g) put('graft', `So perhaps today’s prey had simply forgotten to be afraid. To test that, every grazer in the last world was given the danger wiring of year ${yearOf(col.worlds[0].time)}, and ${inv.name} was released again. It became ${g}, against ${Math.round(mean(inv.trial!))} without the change. The lost fear is real, but it is not why the visitor wins.`)
+  const x = col.invader!, left = x.left.map(mean), free = Math.round(mean(inv.trial!)), kept = Math.round(mean(x.kept.present)), share = Math.round(home[2] * 100)
+  put('island', `${inv.name} arrived as a scavenger. About ${x.hunters[0]} of the 60 could hunt; ten minutes later ${x.hunters[1]} of ${x.hunters[2]} could. So why was it never common in its own time, when it peaked at ${inv.peak}? Not because the times were harder. Set down in each of the ${say(col.worlds.length)} saved ages in turn, 60 became between ${Math.round(Math.min(...left))} and ${Math.round(Math.max(...left))} on average, its own age included.`)
+  put('kept', `The difference was the sea. ${home[0] === home[1] ? `All ${home[1]}` : `${home[0]} of the ${home[1]}`} alive in its saved world were on a single landmass with ${share}% of the planet’s land. To test that, the visitors were released again but only onto that landmass. In the last year they averaged ${kept} instead of ${free}, close to the same ${share}% share. In their own time, with their own kind already there, they averaged ${Math.round(mean(x.kept.own))}.`)
+  // The longest stretch without hunters, found above.
+  const low = Math.min(...col.fear)
+  put('fear', `Another suspect was fear. Each grazer’s brain can be asked directly how hard it would swerve from a hunter at its side. In the first year the answer is nearly as hard as it can, ${col.fear[30].toFixed(2)} out of 1. It had slipped to ${col.fear[gap[0]].toFixed(2)} by the time the last hunters went, and fell to ${low.toFixed(2)} in the years without them. When hunting came back, so did the flinch: ${col.fear.at(-1)!.toFixed(2)} at the end.`)
+  if (inv.graft && col.graftFear) put('graft', `Had today’s prey forgotten to be afraid, and was that why ${inv.name} did so well? It seems not. It averaged ${Math.round(left[0])} in the first saved age, where fear was at its height. Giving every grazer of the last year the danger senses of year ${yearOf(col.worlds[0].time)} only moved the average flinch from ${col.graftFear[0].toFixed(2)} to ${col.graftFear[1].toFixed(2)}, so that is a mild test, but it changed nothing either: ${Math.round(mean(inv.graft))} against ${free}.`)
 }
 {
   const H = 330, a = (v: number) => 150 - ((v - 0.7) / 0.3) * 118, most = Math.max(...col.hunters), b = (v: number) => H - 44 - (v / most) * 92
