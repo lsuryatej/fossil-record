@@ -2,6 +2,8 @@
 
 A cliff made of one simulated world's whole history. Every layer is a slice of time, every fossil is a species that evolved there. Pick one and the rock gives way: the animal is alive behind it, in the exact world it lived in.
 
+**[Open it in your browser](https://lsuryatej.github.io/fossil-record/)**
+
 ![The cliff](docs/img/cliff.png)
 
 ![A hunter extinct since year 2, waking up](docs/img/waking.png)
