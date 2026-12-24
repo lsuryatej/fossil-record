@@ -5,9 +5,10 @@ import './about.css'
 import type { Collection, Specimen } from './museum/collection'
 import { mean, yearOf } from './museum/story'
 import { median } from './museum/odds'
+import { dub } from './museum/nicknames'
 import { YEAR_LEN } from './sim/constants'
 
-const col: Collection = await (await fetch('./collection/collection.json')).json()
+const col: Collection = dub(await (await fetch('./collection/collection.json')).json())
 const put = (id: string, text: string) => (document.getElementById(id)!.textContent = text)
 const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen']
 const say = (n: number) => words[n] ?? String(n)

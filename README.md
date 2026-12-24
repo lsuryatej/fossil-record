@@ -20,7 +20,7 @@ No server and no accounts. The recorded history is in `public/collection` (17 MB
 
 - **The history.** One run of a deterministic artificial-life simulation, 312 simulated minutes long. Animals carry 8 genes and a neural network of 146 weights, and nothing rewards them except living long enough to breed. Fossil widths are head counts, rock colours are that age's climate, dark lines are impacts.
 - **The waking.** Whole worlds were saved as bytes: every animal, plant, drop of soil water and the random number generator. Resuming one continues the original run bit for bit. A test wakes two of them (the first and the last), runs each 500 steps and compares a fingerprint of every animal with the one the original run had at that moment.
-- **The names.** Built from descent and from what changed. The Latin is decorative.
+- **The names.** The Latin is built from descent and from what changed, and is decorative. The familiar names (Zeus, Sonic, Darth Vader) are borrowed from films and television, one per species, picked by how it lived. A test checks every reason against the record. They are in `src/museum/nicknames.ts`; the characters belong to their owners.
 
 One thing nobody planned: from year 6 to year 10 no animal alive could hunt. Then a grazing line took to carrion and hunting evolved again. Grazers' swerve away from danger had slipped from 0.99 to 0.91 as the last hunters dwindled, fell to 0.70 without them, and was back at 0.91 by the end.
 
@@ -35,7 +35,7 @@ Would an extinct species survive today? Sixty animals of each of the 32 species 
 
 Shuffled labels give so large a difference in ranks 3.5% of the time (0.2% if you compare the medians). Species are cousins, so those odds are rough.
 
-One extinct scavenger, *Kaleceras magnus*, broke the pattern. It reached 632, far more than anything alive, and most of its descendants were hunters by then. Two explanations were tested:
+One extinct scavenger, Wonder Woman (*Kaleceras magnus*), broke the pattern. It reached 632, far more than anything alive, and most of its descendants were hunters by then. Two explanations were tested:
 
 | Release of 60 *Kaleceras magnus* | Average after ten minutes |
 |---|---|

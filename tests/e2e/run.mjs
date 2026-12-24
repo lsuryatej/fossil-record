@@ -36,7 +36,7 @@ await test('tapping a fossil opens that species', still, async (p) => {
   await p.goto(URL_); await ready(p); await p.waitForTimeout(500)
   const at = await p.evaluate((id) => { const m = window.museum, q = m.layout.byId.get(id); return [m.X(q.x), m.Y(q.top, q.x)] }, dead.id)
   await p.mouse.click(...at); await p.waitForSelector('.card h2')
-  ok((await p.textContent('.card h2')) === dead.name, await p.textContent('.card h2'))
+  ok((await p.textContent('.card h2')) === 'Iron Man' && (await p.textContent('.card .latin')) === dead.name, await p.textContent('.card h2'))
 })
 await test('an extinct animal walks, and its brain is live', still, async (p) => {
   await p.goto(`${URL_}#${dead.id}`); await alive(p); await p.waitForTimeout(1500)
@@ -105,7 +105,7 @@ await test('without WebGL2 the collection can still be read', still, async (p) =
 await test('losing the graphics card for a moment brings the same fossil back', still, async (p) => {
   await p.goto(`${URL_}#${dead.id}`); await alive(p); await p.evaluate(() => (window.before = true))
   await p.evaluate(() => { const x = document.querySelector('#cliff').getContext('webgl2').getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 300) })
-  await p.waitForFunction(() => !window.before, null, { timeout: 15000 }); await alive(p); ok((await p.textContent('.card h2')) === dead.name, 'another fossil opened')
+  await p.waitForFunction(() => !window.before, null, { timeout: 15000 }); await alive(p); ok((await p.textContent('.card .latin')) === dead.name, 'another fossil opened')
 })
 await test('a phone on its side keeps the words off the rock', { ...still, viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }, async (p) => {
   await p.goto(URL_); await ready(p); await p.waitForTimeout(400)

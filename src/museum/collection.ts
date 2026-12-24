@@ -3,6 +3,8 @@ export interface Specimen {
   id: number
   parent: number
   name: string
+  /** The name the dig gave it, and why it has the familiar one. Both are added when the page loads. */
+  latin?: string; why?: string
   born: number
   /** -1 if still alive when the record ends. */
   died: number

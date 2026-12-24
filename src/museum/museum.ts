@@ -365,6 +365,7 @@ export class Museum {
     this.card.innerHTML = `
       <div class="bar"><button class="round" data-do="home" aria-label="Back to the cliff">${icon('back')}</button><span></span><button class="round" data-do="prev" aria-label="Previous species">${icon('prev')}</button><button class="round" data-do="next" aria-label="Next species">${icon('next')}</button></div>
       <h2 tabindex="-1">${s.name}</h2>
+      ${s.why ? `<p class="latin" lang="la">${s.latin}</p><p class="why">${s.why}</p>` : ''}
       <p class="when">${diet(s)}. ${end === null ? `Evolved in year ${born} and never died out` : born === end ? `Evolved and died out in year ${born}` : `Evolved in year ${born}, died out in year ${end}`}. At most ${count(s.peak)} were alive at once.</p>
       <canvas class="bones" width="640" height="300" role="img" aria-label="Its skeleton"></canvas>
       <div class="state"></div>
@@ -413,7 +414,7 @@ export class Museum {
   }
 
   private fillList(): void {
-    this.list.querySelector('ul')!.innerHTML = this.col.species.map((s) => `<li><a href="#${s.id}"><canvas data-beast="${s.id}" width="96" height="64"></canvas><b>${s.name}</b><span>${s.died < 0 ? `year ${yearOf(s.born)} to the end` : `years ${yearOf(s.born)} to ${yearOf(s.died)}`}, ${count(s.peak)} at most</span></a></li>`).join('')
+    this.list.querySelector('ul')!.innerHTML = this.col.species.map((s) => `<li><a href="#${s.id}"><canvas data-beast="${s.id}" width="96" height="64"></canvas><b>${s.name}</b>${s.why ? `<i class="latin" lang="la">${s.latin}</i>` : ''}<span>${s.why ?? `${s.died < 0 ? `year ${yearOf(s.born)} to the end` : `years ${yearOf(s.born)} to ${yearOf(s.died)}`}, ${count(s.peak)} at most`}</span></a></li>`).join('')
     this.beasts(this.list)
   }
   private beasts(root: HTMLElement): void {

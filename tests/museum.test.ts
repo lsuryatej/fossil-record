@@ -5,12 +5,13 @@ import type { Collection } from '../src/museum/collection'
 import { arrange, hit, WIDE, type Layout } from '../src/museum/layout'
 import { example, explain, findings } from '../src/museum/explain'
 import { change, ending, trial } from '../src/museum/story'
+import { dub } from '../src/museum/nicknames'
 import { Sim } from '../src/sim/sim'
 
 const dir = new URL('../public/collection/', import.meta.url)
 const raw = (f: string) => new Uint8Array(gunzipSync(readFileSync(new URL(f, dir)))).buffer as ArrayBuffer
 let col: Collection, l: Layout
-beforeAll(() => { col = JSON.parse(readFileSync(new URL('collection.json', dir), 'utf8')); l = arrange(col) })
+beforeAll(() => { col = dub(JSON.parse(readFileSync(new URL('collection.json', dir), 'utf8'))); l = arrange(col) })
 
 describe('the collection', () => {
   it('has a parent on show for every species that had one', () => {
@@ -37,12 +38,12 @@ describe('the explanation', () => {
     const f = findings(col)
     expect([f.kinds, f.gone]).toEqual([32, 16]); expect(f.shares.reduce((a, b) => a + b)).toBeCloseTo(1)
     // The same figures the README and the page about how it was made give.
-    expect([f.extinct, f.living, f.best.name, f.bestLeft]).toEqual([49, 126, 'Kaleceras magnus', 632])
+    expect([f.extinct, f.living, f.best.latin, f.bestLeft]).toEqual([49, 126, 'Kaleceras magnus', 632])
     expect(f.shares[2]).toBeGreaterThan(f.shares[1] * 5)
   })
   it('draws a fossil that really died out, from a parent on show', () => { const p = example(l.places); expect(p.s.died).toBeGreaterThan(0); expect(l.byId.has(p.s.parent)).toBe(true); expect(explain(col, p, l.byId.get(p.s.parent)!.s, 'red', 'red')).not.toMatch(/NaN|undefined/) })
   it('judges each release against the recorded tries', () => {
-    const say = (n: string) => trial(col.species.find((s) => s.name === n)!, 126)
+    const say = (n: string) => trial(col.species.find((s) => s.latin === n)!, 126)
     expect(say('Kaleceras magnus')).toMatch(/better than most/); expect(say('Pholedon glacialis')).toMatch(/shrinks/); expect(say('Pholedon torridus')).toMatch(/as well as most/)
   })
 })

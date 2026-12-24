@@ -3,6 +3,7 @@ import '@fontsource-variable/atkinson-hyperlegible-next'
 import './styles.css'
 import { Museum } from './museum/museum'
 import type { Collection } from './museum/collection'
+import { dub } from './museum/nicknames'
 import { plain } from './museum/plain'
 
 const ui = document.getElementById('ui')!
@@ -11,7 +12,7 @@ async function open(): Promise<void> {
   try {
     const r = await fetch('./collection/collection.json')
     if (!r.ok) throw new Error()
-    const col: Collection = await r.json()
+    const col = dub(await r.json() as Collection)
     if (!document.createElement('canvas').getContext('webgl2')) { ui.innerHTML = plain(col); return }
     await Promise.race([document.fonts.load('40px "Climate Crisis Variable"'), new Promise((k) => setTimeout(k, 1500))])
     ;(window as unknown as Record<string, unknown>).museum = new Museum(col, ui)
