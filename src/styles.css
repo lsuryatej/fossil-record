@@ -22,6 +22,20 @@ svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-widt
 .home header { position: absolute; top: max(22px, env(safe-area-inset-top)); left: 30px; max-width: 30rem; }
 h1 { font: 400 clamp(1.7rem, 3.6vw, 3.1rem)/0.95 var(--big); letter-spacing: 0; color: var(--ink); max-width: none; white-space: nowrap; }
 .home header p { margin-top: 10px; font-size: 1.02rem; line-height: 1.4; max-width: 44ch; font-weight: 500; }
+/* The explanation: beside the cliff, or below it on a phone. */
+.tell { position: absolute; left: 0; top: 0; bottom: 0; width: min(420px, 36vw); min-width: 350px; display: flex; flex-direction: column; background: var(--wine); color: var(--bone); pointer-events: auto; animation: slide .7s var(--out); } .tell[hidden] { display: none; }
+.words { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 30px 22px; scrollbar-width: thin; scrollbar-color: #8d5a63 transparent; }
+.tell .name { font: 400 1.62rem/1 var(--big); font-variation-settings: "YEAR" 2025; white-space: nowrap; margin-bottom: 18px; }
+.tell h2 { font-size: 1.32rem; line-height: 1.2; font-weight: 700; margin-bottom: 6px; } .tell h3 { font-size: 1.12rem; font-weight: 700; margin: 24px 0 4px; }
+.tell p { line-height: 1.42; } .tell p + p, .tell ul + p { margin-top: 10px; } .tell .words a { text-decoration-color: #a06d74; text-underline-offset: 3px; font-weight: 600; } .tell .words a:hover { text-decoration-color: var(--gold); }
+.figure { display: block; width: 100%; height: auto; margin: 12px 0 2px; overflow: visible; stroke: none; } .figure path { stroke: none; } .figure .axis, .figure .lead, .figure .stem { fill: none; stroke: var(--dim); stroke-width: 2; } .figure .lead { stroke-width: 1.5; } .figure .stem { stroke-width: 4; }
+.figure text { fill: var(--dim); font: 450 15px var(--ui); } .figure .strong { fill: var(--bone); font-weight: 700; } .figure .time { text-anchor: middle; }
+.causes { display: flex; gap: 2px; height: 16px; margin: 10px 0 8px; } .causes i:first-child { border-radius: 2px 0 0 2px; } .causes i:last-child { border-radius: 0 2px 2px 0; }
+.c0 { background: #f2b33d; } .c1 { background: #fbeedb; } .c2 { background: #dd6a4b; } .c3 { background: #7fc4c6; }
+.causelist { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; font-size: .95rem; font-variant-numeric: tabular-nums; } .causelist i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 8px; }
+.tell .tries li { grid-template-columns: 58px 1fr 34px; } .tries b { text-align: right; font-variant-numeric: tabular-nums; }
+.foot { display: flex; align-items: center; gap: 16px; white-space: nowrap; padding: 14px 30px max(16px, env(safe-area-inset-bottom)); background: var(--ink); } .foot a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-underline-offset: 4px; }
+.telling .home header { opacity: 0; }
 .home nav { position: absolute; top: max(24px, env(safe-area-inset-top)); right: 30px; display: flex; gap: 8px; pointer-events: auto; }
 .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 4px; background: var(--ink); color: var(--bone); font-weight: 600; text-decoration: none; white-space: nowrap; transition: transform .25s var(--out), background-color .2s; pointer-events: auto; }
 .chip:hover { background: #55283b; } .chip:active, .round:active { transform: scale(.97); }
@@ -29,6 +43,8 @@ h1 { font: 400 clamp(1.7rem, 3.6vw, 3.1rem)/0.95 var(--big); letter-spacing: 0; 
 
 /* The time lever: a core sample up the right-hand side, as tall as the cliff. */
 .lever { position: absolute; right: 30px; bottom: 34px; height: calc(77.5% - 34px); width: 44px; pointer-events: auto; }
+/* Where the lever begins, so the height reads as time. */
+.start { position: absolute; right: 0; bottom: -25px; font-size: .86rem; font-weight: 600; line-height: 20px; padding: 0 6px; border-radius: 3px; background: var(--tag); color: var(--ink); white-space: nowrap; pointer-events: none; }
 .lever input { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; writing-mode: vertical-lr; direction: rtl; background: none; cursor: ns-resize; touch-action: none; }
 .lever input::-webkit-slider-runnable-track { width: 10px; background: var(--ink); border-radius: 5px; }
 .lever input::-moz-range-track { width: 10px; background: var(--ink); border-radius: 5px; }
@@ -54,11 +70,12 @@ h1 { font: 400 clamp(1.7rem, 3.6vw, 3.1rem)/0.95 var(--big); letter-spacing: 0; 
 .speeds button { min-height: 40px; border-radius: 3px; font-weight: 600; font-size: .95rem; color: var(--dim); } .speeds button[aria-pressed=true] { background: var(--bone); color: var(--ink); } .speeds button:not([aria-pressed=true]):hover { color: var(--bone); }
 .mind canvas { width: 100%; display: block; margin: 12px 0 2px; }
 .link { display: inline-flex; gap: 9px; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-color: #a06d74; text-underline-offset: 4px; } .link:hover { text-decoration-color: var(--gold); }
+.live h3 { margin-top: 14px; } .live .speeds { margin-top: 10px; } .visit h3 { margin-top: 0; } .live .key { margin-top: 12px; }
 .visit { margin: 8px -26px 20px; padding: 18px 26px 20px; background: var(--ink); } .visit .chip { margin-top: 12px; } .visit .chip:not(.strong) { background: var(--wine-2); }
 .visit .num { font: 400 2rem/1 var(--big); font-variation-settings: "YEAR" 1985; color: var(--gold); margin-right: 4px; font-variant-numeric: tabular-nums; }
 .tally { display: block; width: 100%; height: 60px; margin: 10px 0; }
 .traits { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 9px; }
-.traits li { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 12px; }
+.traits li { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 12px; }
 .traits i { position: relative; height: 10px; background: #5d3142; border-radius: 2px; } .traits i::before { content: ""; position: absolute; inset: 0; background: var(--bone); border-radius: 2px; transform-origin: left; transform: scaleX(var(--v)); }
 .traits .was::after { content: ""; position: absolute; left: calc(var(--was) * 100%); top: -4px; bottom: -4px; width: 4px; margin-left: -2px; background: var(--gold); outline: 2px solid var(--wine); }
 .key { font-size: .92rem; color: var(--dim); margin-top: 8px; }
@@ -73,12 +90,18 @@ h1 { font: 400 clamp(1.7rem, 3.6vw, 3.1rem)/0.95 var(--big); letter-spacing: 0; 
 .wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; font-weight: 600; pointer-events: auto; } .wait button { background: var(--ink); color: var(--bone); padding: 0 18px; min-height: 44px; border-radius: 4px; }
 
 #ui .chip i { font-style: normal; } .short { display: none; }
+@media (min-width: 760px) and (max-width: 1180px) { .long, .home .chip i { display: none; } .short { display: inline; } .home header { max-width: none; } .home header p { margin-top: 24px; max-width: calc(100vw - 210px); } .telling .home nav .about { display: none; } }
+@media (max-width: 940px) { .home nav .about { display: none; } }
+@media (max-width: 759px) and (max-height: 700px) { .home output span { display: none; } }
+@media (min-width: 760px) and (max-width: 940px) { .telling .home nav [data-do=what] { display: none; } }
 @media (max-width: 759px) {
   .long, .home .chip i { display: none; } .short { display: inline; }
   body { font-size: 16px; }
   .home header { left: 18px; right: 18px; top: max(14px, env(safe-area-inset-top)); } h1 { font-size: clamp(1.7rem, 9.4vw, 2.4rem); } .home header p { font-size: .97rem; margin-top: 7px; }
+  .home nav .about { display: none; } .telling .lever, .telling .home nav, .telling .home output { display: none; } .telling .home header { opacity: 1; } .telling .home header p { display: none; }
+  .tell { top: auto; width: 100%; min-width: 0; height: 58dvh; border-radius: 12px 12px 0 0; animation-name: up; overflow: hidden; } .words { padding: 18px 20px; } .tell .name { display: none; } .foot { padding-inline: 20px; }
   .home nav { top: auto; right: auto; left: 14px; bottom: max(14px, env(safe-area-inset-bottom)); } .home nav { gap: 6px; right: 14px; } .home nav .chip { padding: 0 12px; font-size: .93rem; }
-  .lever { right: 8px; bottom: 74px; height: calc(70% - 74px); } .home output { right: 18px; top: auto; bottom: calc(70% + 34px); } .home output b { font-size: 1.05rem; }
+  .lever { right: 8px; bottom: 90px; height: calc(70% - 90px); } .home output { right: 18px; top: auto; bottom: calc(70% + 34px); } .home output b { font-size: 1.05rem; }
   .card { top: auto; width: 100%; min-width: 0; height: 54dvh; border-radius: 12px 12px 0 0; padding: 8px 20px 34px; animation-name: up; } .visit { margin-inline: -20px; padding-inline: 20px; }
   @keyframes up { from { transform: translateY(100%); } }
   .bones { width: 78%; margin-inline: auto; } .list ul { grid-template-columns: 1fr; }
@@ -88,6 +111,7 @@ h1 { font: 400 clamp(1.7rem, 3.6vw, 3.1rem)/0.95 var(--big); letter-spacing: 0; 
   .home nav { top: 12px; } .home output { top: 14px; right: auto; left: 300px; display: flex; gap: 10px; align-items: baseline; white-space: nowrap; } .home output span { display: none; } .long, .home .chip i { display: none; } .short { display: inline; }
   .lever { height: calc(66% - 26px); bottom: 18px; }
   .plain { padding-top: 24px; }
+  .telling .home output { display: none; } .words { padding-block: 14px; } .foot { padding-block: 8px; } .start { display: none; }
 }
 /* The collection as a page to read, for browsers that cannot draw the cliff. */
 .plain { position: absolute; inset: 0; overflow-y: auto; pointer-events: auto; background: var(--wine); color: var(--bone); padding: 40px 24px; } .plain > * { max-width: 62ch; margin-inline: auto; } .plain h1 { color: var(--bone); } .plain > p { margin-top: 12px; } .plain ul { list-style: none; padding: 0; margin-top: 26px; display: grid; gap: 22px; } .plain h2 { font-size: 1.15rem; } .plain a { color: var(--gold); }

@@ -13,6 +13,8 @@ const dead = col.species.filter((s) => s.died >= 0 && s.world >= 0).sort((a, b) 
 async function test(name, opts, body) {
   if (only && !name.includes(only)) return
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...opts }), p = await ctx.newPage(), errors = []
+  // Most tests are about someone who has been here before; `fresh` ones meet the explanation.
+  if (!opts.fresh) await p.addInitScript(() => localStorage.setItem('fossil-record-explained', '1'))
   p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(m.text()))
   try { await body(p, errors); if (!opts.expectErrors) ok(!errors.length, errors.join(' | ')); console.log('ok  ', name) } catch (e) { bad++; console.log('FAIL', name, '\n    ', String(e.message).split('\n')[0]) }
   await ctx.close()
@@ -73,7 +75,7 @@ await test('phone: nothing spills over and a fossil opens', { ...still, viewport
   await p.goto(URL_); await ready(p); await p.waitForTimeout(400)
   const spill = () => p.evaluate(() => [...document.querySelectorAll('#ui *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && getComputedStyle(e).visibility !== 'hidden' && (r.right > innerWidth + 1 || r.left < -1) }).map((e) => e.className || e.tagName))
   ok(!(await spill()).length, `spills: ${await spill()}`)
-  const small = await p.$$eval('.home button, .home a', (b) => b.filter((e) => e.getBoundingClientRect().height < 43).length); ok(!small, `${small} small targets`)
+  const small = await p.$$eval('.home button, .home a', (b) => b.filter((e) => { const h = e.getBoundingClientRect().height; return h && h < 43 }).length); ok(!small, `${small} small targets`)
   await p.evaluate((id) => (location.hash = `#${id}`), dead.id); await alive(p); ok(!(await spill()).length, `card spills: ${await spill()}`)
 })
 await test('a broken collection says so and can be retried', { ...still, expectErrors: true }, async (p) => {
@@ -109,6 +111,31 @@ await test('a phone on its side keeps the words off the rock', { ...still, viewp
   await p.goto(URL_); await ready(p); await p.waitForTimeout(400)
   const hit = await p.evaluate(() => { const top = innerHeight * 0.34, boxes = ['h1', '.home nav', '.home output', '.lever'].map((q) => [q, document.querySelector(q).getBoundingClientRect()]); const out = boxes.filter(([q, r]) => q !== '.lever' && r.bottom > top).map(([q]) => q); for (const [q, a] of boxes) for (const [w, b] of boxes) if (q < w && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(`${q} on ${w}`); return out })
   ok(!hit.length, hit.join(', '))
+})
+await test('a first visit explains itself, once', { ...still, fresh: true }, async (p) => {
+  await p.goto(URL_); await p.waitForSelector('.tell h2'); const text = await p.textContent('.tell')
+  const gone = col.species.filter((s) => s.died >= 0).length, all = [0, 1, 2, 3].map((i) => col.species.reduce((a, s) => a + s.ends[i], 0)), sum = all.reduce((a, b) => a + b, 0)
+  for (const want of [`${col.species.length} kinds evolved and ${gone} died out`, sum.toLocaleString('en-GB'), `Hunters ${Math.round((all[1] / sum) * 100)}%`]) ok(text.includes(want), `does not say ${want}`)
+  ok(await p.evaluate(() => { const m = window.museum, edge = document.querySelector('.tell').offsetWidth; return m.layout.places.every((q) => m.X(q.x) > edge) }), 'the explanation covers fossils')
+  await p.hover('.key [data-lift]'); ok(await p.evaluate(() => window.museum.cliff.hover === +document.querySelector('.key [data-lift]').dataset.lift), 'its fossil was not lifted')
+  await p.click('[data-do=explore]'); await p.waitForSelector('.tell', { state: 'hidden' }); await p.waitForTimeout(300)
+  ok(await p.evaluate(() => window.museum.left === 0 && document.activeElement.dataset.do === 'what'), 'the cliff did not take the room back')
+  await p.reload(); await ready(p); ok(!(await p.isVisible('.tell')), 'it explained itself again')
+  await p.click('[data-do=what]'); await p.waitForSelector('.tell h2'); await p.keyboard.press('Escape'); await p.waitForSelector('.tell', { state: 'hidden' })
+})
+await test('a fossil opens straight from the explanation', { ...still, fresh: true }, async (p) => {
+  await p.goto(URL_); await p.click('.tell .key a'); await alive(p); ok(!(await p.isVisible('.tell')), 'the explanation stayed'); ok(/Alive again/.test(await p.textContent('.card')), 'the card does not explain itself')
+})
+await test('a link to one fossil goes straight to it', { ...still, fresh: true }, async (p) => { await p.goto(`${URL_}#${dead.id}`); await p.waitForSelector('.card h2'); ok(!(await p.isVisible('.tell')), 'the explanation is in the way') })
+for (const [w, h] of [[1280, 650], [1024, 768], [768, 1024], [390, 844], [360, 640], [844, 390]]) await test(`the explanation fits ${w} by ${h}`, { ...still, fresh: true, viewport: { width: w, height: h } }, async (p) => {
+  await p.goto(URL_); await p.waitForSelector('.tell h2'); await p.waitForTimeout(300)
+  const over = () => p.evaluate(() => { const see = (e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return r.width && s.visibility !== 'hidden' && s.opacity !== '0' }; return [...document.querySelectorAll('#ui *')].filter((e) => { const r = e.getBoundingClientRect(); return see(e) && !e.closest('svg') && (r.right > innerWidth + 1 || r.left < -1) }).map((e) => e.className || e.tagName) })
+  ok(!(await over()).length, `spills: ${await over()}`)
+  const b = await p.locator('[data-do=explore]').boundingBox(); ok(b.y + b.height <= h && b.height >= 43, `button at ${b.y}`)
+  await p.click('[data-do=explore]'); await p.waitForTimeout(300); ok(!(await over()).length, `home spills: ${await over()}`)
+  const clash = await p.evaluate(() => { const seen = ['h1', '.home header p', '.home nav', '.home output'].map((q) => [q, document.querySelector(q).getBoundingClientRect()]).filter(([, r]) => r.width), out = []; const wide = (q, r) => { if (q !== 'h1') return r; const g = document.createRange(); g.selectNodeContents(document.querySelector('h1')); return g.getBoundingClientRect() }
+    for (const [q, a0] of seen) for (const [k, b0] of seen) { const a = wide(q, a0), b = wide(k, b0); if (q < k && a.left < b.right && b.left < a.right && a.top < b.bottom - 2 && b.top < a.bottom - 2) out.push(`${q} on ${k}`) } return out })
+  ok(!clash.length, clash.join(', '))
 })
 await browser.close()
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0)

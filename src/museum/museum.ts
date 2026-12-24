@@ -6,11 +6,15 @@ import { Cliff } from './cliff'
 import { stockFrom, type Collection, type Specimen } from './collection'
 import { arrange, fold, hit, WIDE, type Layout } from './layout'
 import { drawMind } from './mind'
+import { example, explain, findings } from './explain'
 import { Room } from './room'
 import { change, count, diet, ending, trial, yearOf } from './story'
 
 const el = <T extends HTMLElement>(html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as T }
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+const SEEN = 'fossil-record-explained'
+/** Private windows can refuse storage; then the page simply explains itself again. */
+const seen = { get: () => { try { return !!localStorage.getItem(SEEN) } catch { return false } }, set: () => { try { localStorage.setItem(SEEN, '1') } catch { /* fine */ } } }
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 const ICON = {
   back: '<path d="M224 128H40m72-72-72 72 72 72"/>', list: '<path d="M88 64h128M88 128h128M88 192h128M44 64h.1M44 128h.1M44 192h.1"/>', next: '<path d="m96 48 80 80-80 80"/>', prev: '<path d="m160 48-80 80 80 80"/>',
@@ -43,24 +47,30 @@ export class Museum {
   private chosen: Specimen | null = null
   private guest = false
   private tally: number[] = []
-  private title: HTMLElement; private lever: HTMLInputElement; private year: HTMLElement; private card: HTMLElement; private list: HTMLDialogElement; private hint: HTMLElement; private home: HTMLElement
+  private title: HTMLElement; private lever: HTMLInputElement; private year: HTMLElement; private card: HTMLElement; private list: HTMLDialogElement; private hint: HTMLElement; private home: HTMLElement; private tell: HTMLElement
+  /** Room the explanation takes from the cliff: on the left, or at the foot of a phone. */
+  private left = 0; private foot = 0; private slide = 0
+  private living = 0
   private last: HTMLElement | null = null
 
   constructor(readonly col: Collection, private ui: HTMLElement) {
     this.layout = arrange(col)
     ui.innerHTML = ''
-    const gone = col.species.filter((s) => s.died >= 0).length
+    this.living = findings(col).living
     this.home = el(`<div class="home">
-      <header><h1>Fossil record</h1><p>${count(col.species.length)} kinds of animal evolved in this simulated world. ${gone} died out. Pick a fossil and it stands up and walks.</p></header>
-      <output id="year"></output><div class="lever"><input type="range" min="0" max="${col.rows}" step="1" value="${col.rows}" aria-label="Time" aria-describedby="year" /></div>
-      <nav><button class="chip" data-do="play">${icon('play')}<span>Replay</span></button><button class="chip" data-do="list">${icon('list')}<span>All ${col.species.length}<i> species</i></span></button><a class="chip" href="./about.html"><span class="long">How it was made</span><span class="short">About</span></a></nav>
+      <header><h1>Fossil record</h1><p>Every shape is one kind of animal: the wider, the more were alive. Tap one to see it walk.</p></header>
+      <output id="year"></output><div class="lever"><input type="range" min="0" max="${col.rows}" step="1" value="${col.rows}" aria-label="Time" aria-describedby="year" /><span class="start">Year 1</span></div>
+      <nav><button class="chip" data-do="what">What is this?</button><button class="chip" data-do="play">${icon('play')}<span>Replay</span></button><button class="chip" data-do="list">${icon('list')}<span>All ${col.species.length}<i> species</i></span></button><a class="chip about" href="./about.html"><span class="long">How it was made</span><span class="short">About</span></a></nav>
       <p class="hint" hidden></p></div>`)
     this.card = el('<aside class="card" hidden aria-live="off"></aside>')
     this.list = el<HTMLDialogElement>(`<dialog class="list" aria-label="Every species"><header><h2>Every species</h2><button class="round" data-do="shut" aria-label="Close">${icon('close')}</button></header><ul></ul></dialog>`)
-    ui.append(this.home, this.card, this.list)
+    const eg = example(this.layout.places), tint = mineral(eg.s.id)
+    this.tell = el(`<aside class="tell" aria-label="What is this?" hidden>${explain(col, eg, this.layout.byId.get(eg.s.parent)!.s, css(tint), css(tint, 0.68))}</aside>`)
+    ui.append(this.home, this.tell, this.card, this.list)
     this.title = this.home.querySelector('h1')!; this.lever = this.home.querySelector('input')!; this.year = this.home.querySelector('output')!; this.hint = this.home.querySelector('.hint')!
     this.fillList()
     this.measure()
+    if (!this.fromHash() && !seen.get()) this.explain(true, true)
     this.cliff = new Cliff(document.getElementById('cliff') as HTMLCanvasElement, col, this.layout, mineral, this.sx / this.sy)
     this.resize()
     this.listen()
@@ -78,19 +88,39 @@ export class Museum {
   /** A phone on its side. */
   private get low(): boolean { return !this.small && this.h < 520 }
   /** Pixels per cliff unit and per row before zooming. */
-  private get sx(): number { return Math.max((this.w - this.margin) / WIDE, 0.62) }
+  private get sx(): number { return Math.max((this.w - this.left - this.margin) / WIDE, 0.62 - 0.17 * Math.min(1, this.left / 350)) }
   /** Room kept clear on the right for the time lever. */
   private get margin(): number { return this.small ? 0 : 84 }
-  private get sy(): number { return (this.h * (this.small ? 0.7 : this.low ? 0.66 : 0.775)) / this.col.rows }
+  private get sy(): number { return ((this.h - this.foot) * (this.small ? 0.7 : this.low ? 0.66 : 0.775)) / this.col.rows }
   private get px(): number { return this.sx * this.zoom }
   private get py(): number { return this.sy * this.zoom }
   private X = (x: number) => (x - this.panX) * this.px + this.mid
   /** Screen height of a row at a cliff position, allowing for the fold in the beds. */
   private Y = (row: number, x: number) => this.h - (row + fold(x) - this.panY) * this.py
-  private get mid(): number { return (this.w - this.margin) / 2 }
+  private get mid(): number { return this.left + (this.w - this.left - this.margin) / 2 }
   private measure(): void { this.w = innerWidth; this.h = innerHeight }
+  /** What the explanation covers at this window size. */
+  private covered(): [number, number] { return this.tell.hidden ? [0, 0] : this.small ? [0, this.tell.offsetHeight] : [this.tell.offsetWidth, 0] }
+
+  /** Show or put away the explanation. The cliff moves over so none of it is hidden. */
+  private explain(on: boolean, atOnce = false): void {
+    if (on === !this.tell.hidden) return
+    this.tell.hidden = !on; document.body.classList.toggle('telling', on)
+    const [l, f] = this.covered(), l0 = this.left, f0 = this.foot, mine = ++this.slide, from = performance.now()
+    if (atOnce) { [this.left, this.foot] = [l, f]; return }
+    seen.set()
+    if (on) { this.zoom = 1; this.tell.querySelector('.words')!.scrollTop = 0; this.tell.querySelector('h2')!.focus({ preventScroll: true }) } else if (!this.chosen) this.home.querySelector<HTMLElement>('[data-do=what]')!.focus({ preventScroll: true })
+    const go = (now: number) => {
+      if (mine !== this.slide) return
+      const t = calm.matches ? 1 : Math.min(1, Math.max(0, (now - from) / 700)), e = 1 - (1 - t) ** 4
+      this.left = l0 + (l - l0) * e; this.foot = f0 + (f - f0) * e
+      if (!this.chosen) this.clamp()
+      if (t < 1) requestAnimationFrame(go); else { this.cliff.reshape(this.sx / this.sy); this.dirty = true }
+    }
+    requestAnimationFrame(go)
+  }
   private resize(): void {
-    this.measure()
+    this.measure(); this.slide++; [this.left, this.foot] = this.covered()
     const r = Math.min(devicePixelRatio || 1, 2), slow = Math.min(r, 1.5)
     this.cliff.canvas.width = this.w * slow; this.cliff.canvas.height = this.h * slow; this.cliff.ratio = slow
     this.over.width = this.w * r; this.over.height = this.h * r; this.c.setTransform(r, 0, 0, r, 0, 0)
@@ -101,9 +131,9 @@ export class Museum {
   }
   private clamp(): void {
     this.zoom = Math.min(7, Math.max(1, this.zoom))
-    const half = this.mid / this.px
+    const half = (this.mid - this.left) / this.px
     this.panX = half * 2 >= WIDE ? WIDE / 2 : Math.min(WIDE - half, Math.max(half, this.panX))
-    const base = -34 / 1
+    const base = -34 - this.foot / this.py
     this.panY = Math.min(this.col.rows * 1.32 - this.h / this.py + 34, Math.max(base, this.panY))
     if (this.zoom === 1) this.panY = base
     this.dirty = true
@@ -113,9 +143,9 @@ export class Museum {
   private setRow(row: number): void {
     this.row = Math.min(this.col.rows, Math.max(0, row))
     this.lever.value = String(Math.round(this.row))
-    const i = Math.min(this.col.rows - 1, Math.round(this.row)), t = i * this.col.step
-    this.year.innerHTML = `<b>Year ${yearOf(t)}</b><span>generation ${Math.round(this.col.generation[i])}</span>`
-    this.lever.setAttribute('aria-valuetext', `Year ${yearOf(t)}, generation ${Math.round(this.col.generation[i])}`)
+    const i = Math.min(this.col.rows - 1, Math.round(this.row)), t = i * this.col.step, year = Math.min(yearOf(t), Math.round(this.years)) // the record stops as year 13 ends
+    this.year.innerHTML = `<b>Year ${year}</b><span>generation ${Math.round(this.col.generation[i])}</span>`
+    this.lever.setAttribute('aria-valuetext', `Year ${year}, generation ${Math.round(this.col.generation[i])}`)
     this.home.style.setProperty('--at', String(this.row / this.col.rows))
     // The typeface melts with the years. Its axis runs from 1979 to 2050.
     this.title.style.fontVariationSettings = `"YEAR" ${Math.round(1979 + (this.row / this.col.rows) * 46)}`
@@ -178,10 +208,10 @@ export class Museum {
       if (p.s.from > row - 8 && !loud) continue
       const x = this.X(p.x), size = loud ? 15 : 13
       const y = this.Y(Math.max(p.s.from, mid), p.x) + (p.half[p.top - p.s.from] * this.px > 24 ? Math.min(46, p.half[p.top - p.s.from] * this.px * 0.72) + 8 : 0)
-      if (x < 0 || x > this.w || y < 90 || y > this.h - 20) continue
+      if (x < this.left || x > this.w || y < 90 || y > this.h - this.foot - 20) continue
       c.font = `${loud ? 650 : 520} ${size}px "Atkinson Hyperlegible Next Variable", sans-serif`
       const text = p.s.name, wide = c.measureText(text).width + 16, tall = size + 11
-      const box: [number, number, number, number] = [Math.min(this.w - wide - (this.small ? 58 : this.low ? 78 : 6), Math.max(6, x - wide / 2)), y - tall / 2, wide, tall]
+      const box: [number, number, number, number] = [Math.min(this.w - wide - (this.small ? 58 : this.low || this.left ? 78 : 6), Math.max(this.left + 6, x - wide / 2)), y - tall / 2, wide, tall]
       if (!loud && taken.some(([a, b, w, h]) => box[0] < a + w + 5 && box[0] + wide + 5 > a && box[1] < b + h + 4 && box[1] + tall + 4 > b)) continue
       if (!loud && taken.length > (this.small ? 9 : 26) * this.zoom) break
       taken.push(box)
@@ -217,13 +247,15 @@ export class Museum {
     this.lever.addEventListener('input', () => { this.flight++; this.setRow(+this.lever.value) })
     addEventListener('hashchange', () => { const id = this.fromHash(); if (id) void this.open(id); else void this.leave() })
     addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.chosen && !this.list.open) location.hash = ''
+      if (e.key === 'Escape' && !this.list.open) { if (this.chosen) location.hash = ''; else this.explain(false) }
       if (this.chosen && !(e.target instanceof HTMLInputElement) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) this.step(e.key === 'ArrowRight' ? 1 : -1)
     })
     this.ui.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do]'); if (!b) return
       const what = b.dataset.do!
       if (what === 'play') this.play()
+      else if (what === 'what') this.explain(true)
+      else if (what === 'explore') this.explain(false)
       else if (what === 'list') this.list.showModal()
       else if (what === 'shut') this.list.close()
       else if (what === 'home') location.hash = ''
@@ -234,6 +266,9 @@ export class Museum {
       else if (what === 'retry') void this.enter(this.chosen!, this.guest)
       else if (what.startsWith('speed')) { this.room.speed(+what.slice(5)); this.card.querySelectorAll('[data-do^=speed]').forEach((q) => q.setAttribute('aria-pressed', String(q === b))) }
     })
+    // Pointing at a name in the explanation lifts that fossil out of the cliff.
+    const lift = (e: Event, on: boolean) => { const a = (e.target as HTMLElement).closest<HTMLElement>('[data-lift]'); if (a) { this.cliff.hover = on ? +a.dataset.lift! : 0; this.dirty = true } }
+    for (const [name, on] of [['pointerover', true], ['pointerout', false], ['focusin', true], ['focusout', false]] as const) this.tell.addEventListener(name, (e) => lift(e, on))
     this.list.addEventListener('click', (e) => { if (e.target === this.list || (e.target as HTMLElement).closest('a')) this.list.close() })
   }
   private zoomAt(x: number, y: number, k: number): void {
@@ -253,6 +288,7 @@ export class Museum {
     if (before?.id === id) return
     if (!before) this.last = document.activeElement as HTMLElement
     this.chosen = p.s; this.guest = false
+    this.explain(false)
     this.home.inert = true; document.body.classList.add('in')
     if (!before) this.setRow(this.col.rows)
     this.cliff.hover = 0
@@ -329,13 +365,13 @@ export class Museum {
     this.card.innerHTML = `
       <div class="bar"><button class="round" data-do="home" aria-label="Back to the cliff">${icon('back')}</button><span></span><button class="round" data-do="prev" aria-label="Previous species">${icon('prev')}</button><button class="round" data-do="next" aria-label="Next species">${icon('next')}</button></div>
       <h2 tabindex="-1">${s.name}</h2>
-      <p class="when">${diet(s)}. ${end === null ? `Year ${born} to the end of the record` : born === end ? `Year ${born}` : `Years ${born} to ${end}`}. ${count(s.peak)} at its height.</p>
+      <p class="when">${diet(s)}. ${end === null ? `Evolved in year ${born} and never died out` : born === end ? `Evolved and died out in year ${born}` : `Evolved in year ${born}, died out in year ${end}`}. At most ${count(s.peak)} were alive at once.</p>
       <canvas class="bones" width="640" height="300" role="img" aria-label="Its skeleton"></canvas>
       <div class="state"></div>
       <div class="live"></div>
-      <p>${change(s, p)}</p>
-      <ul class="traits">${bar('Size', s.size, p?.size)}${bar('Speed', s.speed, p?.speed)}${bar('Senses', s.sense, p?.sense)}${bar('Meat', s.diet, p?.diet)}${bar('Warmth', s.therm, p?.therm)}</ul>
-      ${p ? `<p class="key">The notch marks ${p.name}.</p>` : ''}
+      <h3>Its body</h3><p>${change(s, p)}</p>
+      <ul class="traits">${bar('Size', s.size, p?.size)}${bar('Speed', s.speed, p?.speed)}${bar('Senses', s.sense, p?.sense)}${bar('Eats meat', s.diet, p?.diet)}${bar('Likes heat', s.therm, p?.therm)}</ul>
+      ${p ? `<p class="key">A longer bar means more of it. The gold notch is its parent, ${p.name}.</p>` : ''}
       <h3>Its end</h3><p>${ending(s, this.col)}</p>
       ${p || kids.length ? `<h3>Family</h3><div class="kin">${p ? kin(p) : ''}${kids.map(kin).join('')}</div>` : ''}`
     const c = this.card.querySelector<HTMLCanvasElement>('.bones')!.getContext('2d')!
@@ -351,12 +387,15 @@ export class Museum {
     if (s.world < 0) { box.innerHTML = ''; return }
     const alive = s.died < 0
     box.innerHTML = `
+      <h3>${this.guest ? `Visiting year ${last}` : 'Alive again'}</h3>
+      <p>${this.guest ? 'The camera follows one of the visitors.' : `This is its world as it was in year ${yearOf(this.col.worlds[s.world].time)}, running live. The camera follows one of them.`}</p>
       <div class="speeds" role="group" aria-label="Speed"><button data-do="speed1" aria-pressed="true">Real time</button><button data-do="speed8" aria-pressed="false">8 times</button><button data-do="speed40" aria-pressed="false">40 times</button></div>
+      <p class="key">Its brain right now: what it senses is on the left, what it decides on the right. Brighter lines are stronger. Gold adds, blue holds back.</p>
       <div class="mind"><canvas width="640" height="330" role="img" aria-label="Its brain at work: what it senses on the left, what it does on the right"></canvas></div>
       <button class="link" data-do="other">${icon('eye')}Follow another one</button>
       <div class="visit">${this.guest
-        ? `<p><b class="num">60</b> <span>of them and their young alive in year ${last}</span></p><canvas class="tally" width="640" height="120" role="img" aria-label="How many are alive since the release"></canvas><p>${trial(s)}</p><button class="chip" data-do="release">Back to its own time</button>`
-        : `<p>Could it live ${alive ? 'if it started again' : 'today'}? Set 60 down in year ${last}, among everything that ${alive ? 'shares its world' : 'came after'}.</p><button class="chip strong" data-do="release">Release 60</button>`}</div>`
+        ? `<p><b class="num">60</b> <span>of them and their young alive in year ${last}</span></p><canvas class="tally" width="640" height="120" role="img" aria-label="How many are alive since the release"></canvas><p>${trial(s, this.living)}</p><p class="key">Ten minutes pass in about 15 seconds at 40 times.</p><button class="chip" data-do="release">Back to its own time</button>`
+        : `<h3>Would it survive ${alive ? 'starting again' : 'today'}?</h3><p>Set 60 down in year ${last}, the end of the record, among everything that ${alive ? 'shares its world' : 'came after'}. Then watch their number rise or fall.</p><button class="chip strong" data-do="release">Release 60</button>`}</div>`
   }
 
   private onFocus(f: FocusMsg): void { const cv = this.card.querySelector<HTMLCanvasElement>('.mind canvas'); if (cv) drawMind(cv, f) }

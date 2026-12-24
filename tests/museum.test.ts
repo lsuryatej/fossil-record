@@ -3,7 +3,8 @@ import { gunzipSync } from 'node:zlib'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Collection } from '../src/museum/collection'
 import { arrange, hit, WIDE, type Layout } from '../src/museum/layout'
-import { change, ending } from '../src/museum/story'
+import { example, explain, findings } from '../src/museum/explain'
+import { change, ending, trial } from '../src/museum/story'
 import { Sim } from '../src/sim/sim'
 
 const dir = new URL('../public/collection/', import.meta.url)
@@ -29,6 +30,21 @@ describe('the collection', () => {
     expect(last).toBeGreaterThan(col.population.at(-1)! * 0.9)
   })
   it('tells a story for everyone', () => { for (const s of col.species) { expect(ending(s, col).length).toBeGreaterThan(20); expect(change(s, col.species.find((q) => q.id === s.parent)).length).toBeGreaterThan(20) } })
+})
+
+describe('the explanation', () => {
+  it('says what the record says', () => {
+    const f = findings(col)
+    expect([f.kinds, f.gone]).toEqual([32, 16]); expect(f.shares.reduce((a, b) => a + b)).toBeCloseTo(1)
+    // The same figures the README and the page about how it was made give.
+    expect([f.extinct, f.living, f.best.name, f.bestLeft]).toEqual([49, 126, 'Kaleceras magnus', 632])
+    expect(f.shares[2]).toBeGreaterThan(f.shares[1] * 5)
+  })
+  it('draws a fossil that really died out, from a parent on show', () => { const p = example(l.places); expect(p.s.died).toBeGreaterThan(0); expect(l.byId.has(p.s.parent)).toBe(true); expect(explain(col, p, l.byId.get(p.s.parent)!.s, 'red', 'red')).not.toMatch(/NaN|undefined/) })
+  it('judges each release against the recorded tries', () => {
+    const say = (n: string) => trial(col.species.find((s) => s.name === n)!, 126)
+    expect(say('Kaleceras magnus')).toMatch(/better than most/); expect(say('Pholedon glacialis')).toMatch(/shrinks/); expect(say('Pholedon torridus')).toMatch(/as well as most/)
+  })
 })
 
 describe('the cliff', () => {

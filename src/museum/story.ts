@@ -18,11 +18,11 @@ export function change(s: Specimen, p?: Specimen): string {
   return top.length ? `Split from ${p.name}: ${top.join(' and ')}.` : `Split from ${p.name}, with much the same body and a different mind.`
 }
 
-const HOW = ['starved', 'were eaten', 'died of heat or cold', 'died of old age']
+const HOW = ['hunger', 'hunters', 'heat or cold', 'old age']
 /** What killed its members, and what else was going on when the last one went. */
 export function ending(s: Specimen, col: Collection): string {
   const all = s.ends.reduce((a, b) => a + b, 0), [n, how] = pick(s.ends.map((v, i) => [v, HOW[i]] as [number, string]))
-  const most = all ? `${Math.round((n / all) * 100)}% of the dead ${how}.` : ''
+  const most = all ? `The most common cause of death was ${how} (${Math.round((n / all) * 100)}%).` : ''
   if (s.died < 0) return `Still alive when the record stops. ${most}`
   const hit = col.impacts.find((i) => s.died > i.time && s.died - i.time < 6 * DAY_LEN)
   const daughters = col.species.filter((q) => q.parent === s.id && q.died < 0).length
@@ -31,8 +31,10 @@ export function ending(s: Specimen, col: Collection): string {
 }
 
 export const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
-export function trial(s: Specimen): string {
+/** What sixty released today came to in the recorded tries, and what that means beside a typical living kind. */
+export function trial(s: Specimen, living: number): string {
   if (!s.trial) return ''
-  const lost = s.trial.filter((n) => !n).length, m = Math.round(mean(s.trial))
-  return `In ${s.trial.length} recorded tries, 60 had become ${count(m)} on average after ten minutes${lost ? `, and died out ${lost === 1 ? 'once' : `${lost} times`}` : ''}.`
+  const lost = s.trial.filter((n) => !n).length, m = Math.round(mean(s.trial)), alive = s.died < 0
+  const so = m < 60 ? 'So it shrinks: today does not suit it.' : m < living * 0.9 ? 'So it holds on, but grows less than most.' : m <= living * 1.1 ? 'So it does about as well as most.' : 'So it does better than most.'
+  return `In ${s.trial.length} recorded tries, 60 became ${count(m)} on average after ten minutes${lost ? `, and died out ${lost === 1 ? 'once' : `${lost} times`}` : ''}. A typical living kind reaches ${count(living)}. ${alive && m < 60 ? 'So starting again from 60 is hard for it.' : so}`
 }
