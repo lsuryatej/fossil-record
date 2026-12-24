@@ -1,10 +1,11 @@
 // Drives the real museum in a real browser. Needs `npm run dev` (or set URL=). Pass words to run only matching tests.
+import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { chromium } from 'playwright'
 const URL_ = process.env.URL ?? 'http://localhost:5185/'
 const local = `${homedir()}/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell`
 const only = process.argv.slice(2).join(' ')
-const browser = await chromium.launch({ executablePath: process.env.CHROME ?? local, args: ['--use-angle=metal', '--enable-gpu'] })
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? (existsSync(local) ? local : undefined), args: process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu'] : [] })
 let bad = 0
 const ok = (v, why) => { if (!v) throw new Error(why) }
 const col = await (await fetch(URL_ + 'collection/collection.json')).json()

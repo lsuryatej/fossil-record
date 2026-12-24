@@ -63,6 +63,7 @@ One extinct scavenger, *Kaleceras magnus*, broke the pattern. It reached 632, fa
 ```bash
 npm test          # worlds resume bit for bit, the layout, the collection's bookkeeping
 npm run e2e       # a real browser; needs `npm run dev` running
+                                  # first time: npx playwright install chromium
 ```
 
 To repeat the numbers above, or dig a different world:
