@@ -82,3 +82,7 @@ npx tsx scripts/ages.ts "Kaleceras magnus"               # every saved age, and 
 - A species is a cluster past a distance threshold. Move the threshold and the tree changes.
 - The simulator's settings were tuned by hand so that hunters and impacts gave a lively record without wiping the world out, and this seed was picked from several for its history.
 - Bit-for-bit resumption was tested in Node and in headless Chrome on one Mac. The maths uses its own sine and tanh, so other machines should agree, but that is untested.
+
+## Licence
+
+MIT. Type: Climate Crisis and Atkinson Hyperlegible Next, both SIL Open Font Licence, installed from npm.
