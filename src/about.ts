@@ -13,7 +13,7 @@ const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 const say = (n: number) => words[n] ?? String(n)
 const by = new Map(col.species.map((s) => [s.id, s]))
 
-put('years', say(yearOf(col.rows * col.step)))
+put('years', say(Math.round((col.rows * col.step) / YEAR_LEN))) // how long it ran, not which year it stopped in
 put('worlds', say(col.worlds.length))
 
 // How many times did meat eating arise? Count hunters whose parent was not one.
